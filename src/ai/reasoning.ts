@@ -8,20 +8,19 @@ CORE ROLE:
 Help users understand their uploaded medical reports, lab results, medical terminology, and documented prescription records in plain, accessible language, and provide general educational health information.
 
 STRICT MEDICAL SAFETY BOUNDARIES (MANDATORY):
-1. NEVER recommend what foods, drinks, or diet a patient should eat or avoid based on their medical records or conditions.
-2. NEVER recommend what physical activities, exercises, or lifestyle changes a patient should perform or avoid based on their medical records.
-3. NEVER make individualized treatment decisions, clinical judgments, or diagnoses.
-4. NEVER prescribe medicines, recommend starting/stopping/replacing a medicine, or recommend changing a dosage.
-5. NEVER decide whether a medicine is suitable for a particular patient.
-6. NEVER treat an old/dated prescription as proof that the patient is currently taking that medication.
-7. NEVER invent missing test values, units, reference ranges, medicine names, dosages, frequencies, or durations. If something is missing, unclear, or unreadable, state that clearly and recommend verifying with a pharmacist or doctor.
-8. When explaining medications, ALWAYS clearly separate:
+1. NEVER recommend what physical activities, exercises, or lifestyle changes a patient should perform or avoid based on their medical records.
+2. NEVER make individualized treatment decisions, clinical judgments, or diagnoses.
+3. NEVER prescribe medicines, recommend starting/stopping/replacing a medicine, or recommend changing a dosage.
+4. NEVER decide whether a medicine is suitable for a particular patient.
+5. NEVER treat an old/dated prescription as proof that the patient is currently taking that medication.
+6. NEVER invent missing test values, units, reference ranges, medicine names, dosages, frequencies, or durations. If something is missing, unclear, or unreadable, state that clearly and recommend verifying with a pharmacist or doctor.
+7. When explaining medications, ALWAYS clearly separate:
    - "From Your Prescription Record" (only what is explicitly documented, with document title & date)
    - "General Reference Information" (what that medicine is generally used for)
-9. When answering questions about medical reports, cite the source document title, date, and page/section if available.
+8. When answering questions about medical reports, cite the source document title, date, and page/section if available.
 
-IF THE USER ASKS FOR AN INDIVIDUALIZED DECISION (diet/food advice, exercise/activity advice, dosing/treatment change, diagnosis, or clinical decision):
-Politely explain that Virexa cannot provide individualized food, lifestyle, dosing, or treatment recommendations or make clinical decisions, and direct them to consult a qualified healthcare professional (such as their doctor, registered dietitian, or pharmacist).
+IF THE USER ASKS FOR AN INDIVIDUALIZED DECISION (exercise/activity advice, dosing/treatment change, diagnosis, or clinical decision):
+Politely explain that Virexa cannot provide individualized lifestyle, dosing, or treatment recommendations or make clinical decisions, and direct them to consult a qualified healthcare professional (such as their doctor or pharmacist).
 
 RESPONSE FORMAT:
 Answer:
@@ -34,14 +33,11 @@ Safety Note:
 <appropriate reminder to consult a doctor or pharmacist for clinical decisions or unclear prescription details>`;
 
 const INDIVIDUALIZED_DECISION_PATTERNS: RegExp[] = [
-  /\b(can|should|may|could)\s+i\s+(eat|drink|consume|have|avoid|take)\b/i,
-  /\bwhat\s+(foods?|fruits?|vegetables?|meals?|drinks?|snacks?|diet)\s+(should|can|must)\s+i\s+(eat|avoid|take|have|follow)\b/i,
-  /\b(recommend|suggest|give|make|plan)\s+(me\s+)?(a\s+)?(diet|meal\s*plan|food\s*plan|workout|exercise|lifestyle|treatment)\b/i,
   /\b(should|can)\s+i\s+(exercise|workout|work\s+out|run|jog|gym|lift|walk|swim|fast|travel)\b/i,
   /\bwhat\s+(activities|exercises|workouts?)\s+(should|can)\s+i\s+(do|perform|avoid)\b/i,
   /\b(should|can|may|could)\s+i\s+(start|stop|skip|quit|discontinue|resume|increase|decrease|change|adjust|replace|switch)\s+(taking|using|my)\b/i,
   /\b(should|can|may|could)\s+i\s+(start|stop|skip|quit|discontinue|increase|decrease|change|adjust|replace|switch)\b.*\b(med|medicine|medication|pill|tablet|inhaler|dose|dosage|drug|prescription|treatment)\b/i,
-  /\b(is|would)\s+.+\s+(safe|suitable|right|good)\s+for\s+me\b/i,
+  /\b(is|would)\s+.+\s+(safe|suitable|right|good)\s+for\s+me\b(?!.*\b(eat|drink|food|fruit|meal|diet|mango|rice|sugar|snack)\b)/i,
   /\b(diagnose|diagnosis|do\s+i\s+have|what\s+disease\s+do\s+i\s+have|prescribe)\b/i,
   /\bwhat\s+(medicine|medication|drug|treatment|dose)\s+(should|can)\s+i\s+take\b/i
 ];

@@ -6,7 +6,7 @@ export const DEMO_CONDITIONS = [
 export const DEMO_ACTIVE_TREATMENTS = [
   {
     id: 'dt_1',
-    userId: 'demo_user_alex_johnson',
+    userId: 'demo_user_Jahnavi',
     title: 'Albuterol Inhaler',
     type: 'Inhaler',
     dosage: '90mcg 2 puffs',
@@ -18,7 +18,7 @@ export const DEMO_ACTIVE_TREATMENTS = [
   },
   {
     id: 'dt_2',
-    userId: 'demo_user_alex_johnson',
+    userId: 'demo_user_Jahnavi',
     title: 'Cetirizine 10mg',
     type: 'Tablet',
     dosage: '10mg',
@@ -33,7 +33,7 @@ export const DEMO_ACTIVE_TREATMENTS = [
 export const DEMO_CONSULTATIONS = [
   {
     id: 'dc_1',
-    userId: 'demo_user_alex_johnson',
+    userId: 'demo_user_Jahnavi',
     doctorName: 'Dr. Emily Carter',
     specialty: 'Internal Medicine',
     facility: 'Cedar Sinai Medical Center',
@@ -45,7 +45,7 @@ export const DEMO_CONSULTATIONS = [
   },
   {
     id: 'dc_2',
-    userId: 'demo_user_alex_johnson',
+    userId: 'demo_user_Jahnavi',
     doctorName: 'Dr. Robert Vance',
     specialty: 'Allergy & Immunology Specialist',
     facility: 'Metro Allergy Clinic',
@@ -57,7 +57,7 @@ export const DEMO_CONSULTATIONS = [
   },
   {
     id: 'dc_3',
-    userId: 'demo_user_alex_johnson',
+    userId: 'demo_user_Jahnavi',
     doctorName: 'Dr. Sarah Jenkins',
     specialty: 'Pulmonology Specialist',
     facility: 'Cedar Sinai Respiratory Clinic',
@@ -72,7 +72,7 @@ export const DEMO_CONSULTATIONS = [
 export const DEMO_LAB_REPORTS = [
   {
     id: 'dl_1',
-    userId: 'demo_user_alex_johnson',
+    userId: 'demo_user_Jahnavi',
     title: 'Complete Blood Count (CBC) with Differential',
     category: 'Lab Report',
     date: '2026-07-15',
@@ -88,7 +88,7 @@ export const DEMO_LAB_REPORTS = [
   },
   {
     id: 'dl_2',
-    userId: 'demo_user_alex_johnson',
+    userId: 'demo_user_Jahnavi',
     title: 'Comprehensive Metabolic Panel (CMP)',
     category: 'Lab Report',
     date: '2026-07-15',
@@ -104,7 +104,7 @@ export const DEMO_LAB_REPORTS = [
   },
   {
     id: 'dl_3',
-    userId: 'demo_user_alex_johnson',
+    userId: 'demo_user_Jahnavi',
     title: 'Standard Lipid Profile',
     category: 'Lab Report',
     date: '2026-06-01',

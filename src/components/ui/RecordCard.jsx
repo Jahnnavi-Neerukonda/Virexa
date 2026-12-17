@@ -25,6 +25,7 @@ export default function RecordCard({ record }) {
   const vitals = record.extractedVitals || [];
   const medications = record.extractedMedications || [];
   const terms = record.terminologyExplanations || [];
+  const dietaryInstructions = record.dietaryInstructions || [];
   const sections = record.pageSections || [];
   const uncertainties = record.unreadableOrUncertain || [];
   const rxIssues = record.prescriptionIssues || {};
@@ -217,6 +218,23 @@ export default function RecordCard({ record }) {
                 {(rxIssues.missingDetails || []).map((item, idx) => <li key={`ms-${idx}`}>Missing: {item}</li>)}
                 {(rxIssues.conflictingDetails || []).map((item, idx) => <li key={`cf-${idx}`}>Conflict: {item}</li>)}
               </ul>
+            </div>
+          )}
+
+          {/* Clinician Dietary Instructions */}
+          {dietaryInstructions.length > 0 && (
+            <div className="extracted-sub-block">
+              <div className="sub-block-title">
+                <BookOpen size={14} className="text-emerald" />
+                <span>Documented Dietary Instructions</span>
+              </div>
+              <div className="terms-stack">
+                {dietaryInstructions.map((d, idx) => (
+                  <div key={idx} className="term-line">
+                    <strong>{d.condition || 'Clinician Note'}:</strong> {d.instruction} {d.sourceSection ? <span className="sec-pill">[{d.sourceSection}]</span> : null}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 

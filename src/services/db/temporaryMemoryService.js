@@ -63,7 +63,7 @@ export const temporaryMemoryService = {
    * Get all active session memories for a user and session ID.
    */
   async getActiveSessionMemory(userId, sessionId) {
-    if (!userId) return { success: false, error: 'userId is required' };
+    if (!userId || !sessionId) return { success: false, error: 'userId and sessionId are required' };
     try {
       const q = query(
         collection(db, COLLECTION_NAME),
@@ -79,8 +79,23 @@ export const temporaryMemoryService = {
       });
       return { success: true, data: logs };
     } catch (error) {
-      console.error('[temporaryMemoryService] getActiveSessionMemory Error:', error);
-      return { success: false, error: error.message };
+      // Fallback without composite orderBy if index is not yet deployed
+      try {
+        const fallbackQ = query(
+          collection(db, COLLECTION_NAME),
+          where('userId', '==', userId),
+          where('sessionId', '==', sessionId)
+        );
+        const snap = await getDocs(fallbackQ);
+        const logs = [];
+        snap.forEach((docSnap) => {
+          logs.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        return { success: true, data: logs };
+      } catch (fallbackErr) {
+        console.error('[temporaryMemoryService] getActiveSessionMemory Error:', fallbackErr);
+        return { success: false, error: fallbackErr.message || error.message };
+      }
     }
   },
 

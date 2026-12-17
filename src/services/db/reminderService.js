@@ -28,9 +28,9 @@ export const reminderService = {
         userId: reminderData.userId,
         title: reminderData.title, // e.g. "Take Albuterol Inhaler (2 Puffs)"
         type: reminderData.type || 'Medication', // 'Medication', 'Appointment', 'Lab Test', 'Vitals Check'
-        dueDate: reminderData.dueDate || new Date().toISOString().split('T')[0],
-        dueTime: reminderData.dueTime || '08:00',
-        repeat: reminderData.repeat || 'Daily', // 'None', 'Daily', 'Weekly', 'Monthly'
+        dueDate: reminderData.dueDate || '',
+        dueTime: reminderData.dueTime || '',
+        repeat: reminderData.repeat || 'None', // 'None', 'Daily', 'Weekly', 'Monthly'
         priority: reminderData.priority || 'Normal', // 'Low', 'Normal', 'High'
         status: reminderData.status || 'pending', // 'pending', 'completed', 'snoozed', 'missed'
         notes: reminderData.notes || '',
@@ -92,8 +92,22 @@ export const reminderService = {
       });
       return { success: true, data: reminders };
     } catch (error) {
-      console.error('[reminderService] getRemindersByUser Error:', error);
-      return { success: false, error: error.message };
+      // Fallback without orderBy if composite index is still building, then sort in JS
+      try {
+        const fallbackQ = statusFilter
+          ? query(collection(db, COLLECTION_NAME), where('userId', '==', userId), where('status', '==', statusFilter))
+          : query(collection(db, COLLECTION_NAME), where('userId', '==', userId));
+        const snap = await getDocs(fallbackQ);
+        const reminders = [];
+        snap.forEach((docSnap) => {
+          reminders.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        reminders.sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')));
+        return { success: true, data: reminders };
+      } catch (fallbackErr) {
+        console.error('[reminderService] getRemindersByUser Error:', fallbackErr);
+        return { success: false, error: fallbackErr.message || error.message };
+      }
     }
   },
 

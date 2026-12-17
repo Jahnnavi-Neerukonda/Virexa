@@ -1,7 +1,9 @@
 import { GroundedReportRecord, PatientContext } from './types';
 import { dataService } from '../services/dataService';
 import { permanentMemoryService } from '../services/db/permanentMemoryService';
-import { DEMO_PROFILE, DEMO_CONDITIONS, DEMO_ACTIVE_TREATMENTS, DEMO_CONSULTATIONS, DEMO_LAB_REPORTS } from '../mock';
+import { temporaryMemoryService } from '../services/db/temporaryMemoryService';
+import { activeTreatmentService } from '../services/db/activeTreatmentService';
+import { DEMO_USER, DEMO_PROFILE, DEMO_CONDITIONS, DEMO_ACTIVE_TREATMENTS, DEMO_CONSULTATIONS, DEMO_LAB_REPORTS } from '../mock';
 
 export type QuestionCategory = 
   | 'Medication'
@@ -13,10 +15,10 @@ export type QuestionCategory =
 
 /**
  * AI Context Builder - Synthesizes patient context seamlessly for Firebase Mode or Demo Mode.
- * Never fabricates missing dosage, frequency, or clinical values.
+ * Never fabricates missing dosage, frequency, or clinical values, and never treats Demo users as Firebase Auth users.
  */
 export async function buildPatientContext(userId: string, sessionId?: string, isDemo = false): Promise<PatientContext> {
-  const checkDemo = isDemo || userId === 'demo_user_alex_johnson' || userId === 'demo_user_Jahnavi' || userId?.startsWith('demo');
+  const checkDemo = isDemo || userId === DEMO_USER.uid;
 
   if (checkDemo) {
     return {
@@ -28,7 +30,7 @@ export async function buildPatientContext(userId: string, sessionId?: string, is
         frequency: t.frequency || '',
         instructions: t.instructions || '',
         prescribedBy: t.prescribedBy || '',
-        startDate: t.refillDate ? '' : '',
+        startDate: '',
         isActive: t.status === 'active'
       })),
       allergies: DEMO_PROFILE.allergies,
@@ -37,6 +39,7 @@ export async function buildPatientContext(userId: string, sessionId?: string, is
         advice: c.clinicalNotes,
         date: c.date
       })),
+      dietaryInstructions: [],
       reports: DEMO_LAB_REPORTS.map(r => ({
         id: r.id,
         title: r.title,
@@ -55,6 +58,7 @@ export async function buildPatientContext(userId: string, sessionId?: string, is
         }))
       })),
       recentSymptoms: [],
+      temporaryMemories: [],
       rawProfile: DEMO_PROFILE
     };
   }
@@ -71,14 +75,16 @@ export async function buildPatientContext(userId: string, sessionId?: string, is
       recordsRes,
       timelineRes,
       permRes,
+      tempRes,
       remRes
     ] = await Promise.all([
       dataService.getUserProfile(userId, false),
-      activeTreatmentServiceGetAll(userId),
+      activeTreatmentService.getActiveTreatmentsByUser(userId, false),
       dataService.getConsultations(userId, false),
       dataService.getMedicalRecords(userId, false),
       dataService.getTimelineEvents(userId, false),
       permanentMemoryService.getPermanentMemoriesByUser(userId),
+      sessionId ? temporaryMemoryService.getActiveSessionMemory(userId, sessionId) : Promise.resolve({ success: true, data: [] }),
       dataService.getReminders(userId, false)
     ]);
 
@@ -88,7 +94,19 @@ export async function buildPatientContext(userId: string, sessionId?: string, is
     const medicalRecordsList = recordsRes.success ? (recordsRes.data || []) : [];
     const timelineList = timelineRes.success ? (timelineRes.data || []) : [];
     const permList = permRes.success ? (permRes.data || []) : [];
+    const rawTempList = tempRes.success ? (tempRes.data || []) : [];
     const remList = remRes.success ? (remRes.data || []) : [];
+
+    // Filter out expired temporary session memories
+    const nowMs = Date.now();
+    const activeTempMemories = rawTempList
+      .filter((t: any) => !t.expiresAt || Date.parse(t.expiresAt) > nowMs)
+      .map((t: any) => ({
+        id: t.id,
+        queryText: t.queryText || '',
+        tempSymptomTags: Array.isArray(t.tempSymptomTags) ? t.tempSymptomTags : [],
+        responseSummary: t.responseSummary || ''
+      }));
 
     const permConditions = permList
       .filter((m: any) => m.category === 'Chronic Condition')
@@ -138,10 +156,36 @@ export async function buildPatientContext(userId: string, sessionId?: string, is
       extractedVitals: rec.extractedVitals || [],
       extractedMedications: rec.extractedMedications || [],
       terminologyExplanations: rec.terminologyExplanations || [],
+      dietaryInstructions: rec.dietaryInstructions || [],
       prescriptionIssues: rec.prescriptionIssues || undefined,
       unreadableOrUncertain: rec.unreadableOrUncertain || [],
       pageSections: rec.pageSections || []
     }));
+
+    const dietaryInstructions = [
+      ...reportsFromRecords.flatMap(r =>
+        (r.dietaryInstructions || []).map(d => ({
+          instruction: d.instruction,
+          condition: d.condition,
+          sourceRecordTitle: d.sourceRecordTitle || r.title,
+          date: d.date || r.date,
+          sourceSection: d.sourceSection
+        }))
+      )
+    ];
+
+    // Also inspect Permanent Memory items explicitly categorized as Dietary or carrying dietary advice
+    for (const pm of permList) {
+      const desc = `${pm?.title || ''} ${pm?.description || ''}`.toLowerCase();
+      if (/diet|food|sodium|sugar|potassium|fruit|fluid|carb|avoid\s+(eat|drink|food)/.test(desc)) {
+        dietaryInstructions.push({
+          instruction: pm.description ? `${pm.title}: ${pm.description}` : pm.title,
+          condition: pm.category || undefined,
+          sourceRecordTitle: 'Permanent Medical Memory',
+          date: ''
+        });
+      }
+    }
 
     // Merge timeline items that don't already correspond to a medical_records entry
     const recordTitles = new Set(reportsFromRecords.map(r => `${r.title}::${r.date}`));
@@ -159,7 +203,8 @@ export async function buildPatientContext(userId: string, sessionId?: string, is
 
     const reports = [...reportsFromRecords, ...reportsFromTimeline];
 
-    const recentSymptoms = remList
+    const tempTags = activeTempMemories.flatMap((t: any) => t.tempSymptomTags || []);
+    const remSymptoms = remList
       .filter((r: any) => r.type === 'Vitals Check' || r.status === 'pending')
       .map((r: any) => r.title);
 
@@ -168,19 +213,16 @@ export async function buildPatientContext(userId: string, sessionId?: string, is
       medicines,
       allergies: Array.from(new Set(allergies)),
       doctorAdvice,
+      dietaryInstructions,
       reports,
-      recentSymptoms: Array.from(new Set(recentSymptoms)),
+      recentSymptoms: Array.from(new Set([...remSymptoms, ...tempTags])),
+      temporaryMemories: activeTempMemories,
       rawProfile: profile
     };
   } catch (err) {
     console.warn('[contextBuilder] Data synthesis notice:', err);
     return createEmptyContext();
   }
-}
-
-async function activeTreatmentServiceGetAll(userId: string) {
-  const { activeTreatmentService } = await import('../services/db/activeTreatmentService');
-  return await activeTreatmentService.getActiveTreatmentsByUser(userId, false);
 }
 
 /**
@@ -227,7 +269,9 @@ function createEmptyContext(): PatientContext {
     medicines: [],
     allergies: [],
     doctorAdvice: [],
+    dietaryInstructions: [],
     reports: [],
-    recentSymptoms: []
+    recentSymptoms: [],
+    temporaryMemories: []
   };
 }

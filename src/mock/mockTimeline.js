@@ -1,7 +1,7 @@
 export const DEMO_TIMELINE_EVENTS = [
   {
     id: 'dt_event_1',
-    userId: 'demo_user_alex_johnson',
+    userId: 'demo_user_Jahnavi',
     title: 'Routine Annual Checkup & Spirometry Baseline',
     category: 'Consultation',
     eventDate: '2026-07-20',
@@ -13,7 +13,7 @@ export const DEMO_TIMELINE_EVENTS = [
   },
   {
     id: 'dt_event_2',
-    userId: 'demo_user_alex_johnson',
+    userId: 'demo_user_Jahnavi',
     title: 'Comprehensive Blood Panel (CBC & CMP)',
     category: 'Report',
     eventDate: '2026-07-15',
@@ -25,7 +25,7 @@ export const DEMO_TIMELINE_EVENTS = [
   },
   {
     id: 'dt_event_3',
-    userId: 'demo_user_alex_johnson',
+    userId: 'demo_user_Jahnavi',
     title: 'Allergy Consultation & Penicillin Hypersensitivity Screening',
     category: 'Consultation',
     eventDate: '2026-06-15',
@@ -37,7 +37,7 @@ export const DEMO_TIMELINE_EVENTS = [
   },
   {
     id: 'dt_event_4',
-    userId: 'demo_user_alex_johnson',
+    userId: 'demo_user_Jahnavi',
     title: 'Cetirizine 10mg Prescription Started',
     category: 'Medicine',
     eventDate: '2026-06-15',
@@ -49,7 +49,7 @@ export const DEMO_TIMELINE_EVENTS = [
   },
   {
     id: 'dt_event_5',
-    userId: 'demo_user_alex_johnson',
+    userId: 'demo_user_Jahnavi',
     title: 'Respiratory Baseline Follow-up',
     category: 'Follow-up',
     eventDate: '2026-05-10',

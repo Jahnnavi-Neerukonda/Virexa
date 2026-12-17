@@ -11,12 +11,21 @@
  */
 
 export * from './types';
-export { getGeminiModelName, getGeminiModelDisplayName, isGeminiAvailable } from './geminiClient';
+export { getGeminiModelName, getGeminiModelDisplayName, isGeminiAvailable, executeMedicalIntakeProxy } from './geminiClient';
 export { planUserRequest } from './planner';
 export { processMedicalIntake } from './intake';
 export { classifyMemory } from './memory';
 export { buildPatientContext } from './contextBuilder';
 export { executeReasoning, isIndividualizedClinicalDecisionRequest } from './reasoning';
+export {
+  executeFoodGuidance,
+  analyzeFoodMedicalContext,
+  evaluateAllergySafety,
+  validateFoodGuidanceOutput,
+  isOutOfScopeDietPlanRequest,
+  extractFoodTopic
+} from './foodGuidanceAgent';
 export { compareMedicalReports } from './reportComparator';
 export type { ReportComparisonResult } from './reportComparator';
 export { executeUploadWorkflowStage1, executeUploadWorkflowStage2, executeAskVirexaWorkflow } from './workflows';
+export type { AskVirexaWorkflowResult } from './workflows';

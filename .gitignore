@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+functions/node_modules/
 
 # Build outputs
 dist/
@@ -12,6 +13,15 @@ dist-ssr/
 .env.development.local
 .env.test.local
 .env.production.local
+functions/.env
+functions/.env.*
+!functions/.env.example
+
+# Firebase local cache & emulator logs
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
 
 # Vite & editor caches
 .vite/

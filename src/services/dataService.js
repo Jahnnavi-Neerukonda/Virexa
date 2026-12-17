@@ -79,16 +79,29 @@ export const dataService = {
     return timelineService.subscribeToUserTimeline(userId, callback);
   },
 
-  // 6. Today's Reminders
+  // 6. Reminders
   async getReminders(userId, isDemo = false) {
     if (isDemo) {
       const demoReminders = [
-        { id: 'dr_1', title: 'Albuterol Inhaler (Morning Dose)', time: '08:00 AM', status: 'completed' },
-        { id: 'dr_2', title: 'Cetirizine 10mg (Evening Dose)', time: '08:00 PM', status: 'pending' },
-        { id: 'dr_3', title: 'Hydration & Peak Flow Check', time: '02:00 PM', status: 'completed' }
+        { id: 'dr_1', title: 'Albuterol Inhaler (Demo Sample)', time: '08:00 AM', dueTime: '08:00', status: 'completed', isDemo: true },
+        { id: 'dr_2', title: 'Cetirizine 10mg (Demo Sample)', time: '08:00 PM', dueTime: '20:00', status: 'pending', isDemo: true }
       ];
       return { success: true, data: demoReminders };
     }
     return await reminderService.getRemindersByUser(userId);
+  },
+
+  async createReminder(reminderData, isDemo = false) {
+    if (isDemo) {
+      return { success: false, error: 'Sign in with Google to save reminders to Firestore.' };
+    }
+    return await reminderService.createReminder(reminderData);
+  },
+
+  async updateReminderStatus(reminderId, newStatus, isDemo = false) {
+    if (isDemo) {
+      return { success: true, demoSessionOnly: true };
+    }
+    return await reminderService.updateReminder(reminderId, { status: newStatus });
   }
 };

@@ -2,8 +2,10 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { executeAskVirexaWorkflow, buildPatientContext } from '../ai';
+import { dataService } from '../services/dataService';
 import ChatBubble from '../components/ui/ChatBubble';
 import AIProcessingLoader from '../components/ui/AIProcessingLoader';
+import ReportComparisonCard from '../components/ui/ReportComparisonCard';
 import { 
   Sparkles, 
   Send, 
@@ -14,7 +16,9 @@ import {
   Compass,
   UploadCloud,
   FolderPlus,
-  FileText
+  FileText,
+  Bell,
+  CheckCircle2
 } from 'lucide-react';
 
 export default function AskHealthPilot() {
@@ -38,14 +42,19 @@ export default function AskHealthPilot() {
   const [patientContext, setPatientContext] = useState(null);
   const [selectedRecordKey, setSelectedRecordKey] = useState('ALL');
   const [lastPlan, setLastPlan] = useState(null);
+  const [activeComparison, setActiveComparison] = useState(null);
+  const [pendingReminder, setPendingReminder] = useState(null);
+  const [reminderSavedMsg, setReminderSavedMsg] = useState(null);
+  const [actionRouteHint, setActionRouteHint] = useState(null);
   const [hasRecords, setHasRecords] = useState(false);
+  const sessionIdRef = useRef(`session_${Date.now()}`);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
     async function loadContext() {
       if (currentUser?.uid) {
         const isDemo = isDemoMode || currentUser?.isDemo || currentUser?.uid?.startsWith('demo');
-        const ctx = await buildPatientContext(currentUser.uid, undefined, isDemo);
+        const ctx = await buildPatientContext(currentUser.uid, sessionIdRef.current, isDemo);
         setPatientContext(ctx);
         const recordCount = (ctx?.reports?.length || 0) + (ctx?.medicines?.length || 0) + (ctx?.diseases?.length || 0);
         setHasRecords(recordCount > 0);
@@ -90,20 +99,33 @@ export default function AskHealthPilot() {
     setMessages(prev => [...prev, userMsg]);
     if (!textToSend) setInput('');
     setIsLoading(true);
+    setReminderSavedMsg(null);
 
     try {
       const isDemo = isDemoMode || currentUser?.isDemo || currentUser?.uid?.startsWith('demo');
 
-      const { plan, context, reasoning } = await executeAskVirexaWorkflow(
+      const {
+        plan,
+        context,
+        reasoning,
+        foodGuidance,
+        comparisonResult,
+        comparedRecords,
+        reminderProposal,
+        actionRoute
+      } = await executeAskVirexaWorkflow(
         currentUser.uid, 
         text,
-        undefined,
+        sessionIdRef.current,
         isDemo,
         focusedRecord
       );
 
       setLastPlan(plan);
       setPatientContext(context);
+      setActiveComparison(comparisonResult ? { comparison: comparisonResult, ...(comparedRecords || {}) } : null);
+      setPendingReminder(reminderProposal || null);
+      setActionRouteHint(actionRoute || null);
 
       const citationLabels = (reasoning.citations || []).map(c =>
         `${c.documentTitle}${c.documentDate ? ` (${c.documentDate})` : ''}${c.section ? ` — ${c.section}` : ''}`
@@ -113,6 +135,7 @@ export default function AskHealthPilot() {
         id: 'ai_' + Date.now(),
         sender: 'ai',
         text: reasoning.answer,
+        foodGuidance: foodGuidance || null,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         historyUsed: citationLabels,
         doctorAdviceUsed: !reasoning.refusedUnsafeRecommendation && (context.doctorAdvice?.length > 0),
@@ -148,11 +171,37 @@ export default function AskHealthPilot() {
     }
   };
 
+  const handleConfirmChatReminder = async (e) => {
+    e.preventDefault();
+    if (!pendingReminder?.title?.trim() || !pendingReminder?.dueDate) return;
+    const isDemo = isDemoMode || currentUser?.isDemo || currentUser?.uid?.startsWith('demo');
+    const res = await dataService.createReminder(
+      {
+        userId: currentUser.uid,
+        title: pendingReminder.title.trim(),
+        type: pendingReminder.type || 'Medication',
+        dueDate: pendingReminder.dueDate,
+        dueTime: pendingReminder.dueTime || '',
+        repeat: pendingReminder.repeat || 'None',
+        status: 'pending'
+      },
+      isDemo
+    );
+
+    if (res.success) {
+      setReminderSavedMsg('Confirmed reminder saved to Firestore.');
+      setPendingReminder(null);
+    } else {
+      setReminderSavedMsg(res.error || 'Could not save reminder.');
+    }
+  };
+
   const quickPrompts = [
+    "Are there any dietary restrictions in my reports?",
+    "Can I eat mango based on my records?",
     "Explain my latest lab report in simple language",
     "What medicines are in my prescription records?",
-    "What is Cetirizine generally used for?",
-    "Are any prescription details unclear or missing?"
+    "Compare my two latest medical reports"
   ];
 
   return (
@@ -196,7 +245,8 @@ export default function AskHealthPilot() {
       <div className="safety-protocol-banner">
         <ShieldAlert size={18} className="text-amber" />
         <span>
-          <strong>Clinical Safety Boundaries:</strong> Explains Uploaded Documents & General Med Info • No Personalized Diet/Activity/Treatment Decisions • Never Diagnoses or Prescribes.
+          <strong>Clinical Safety Boundaries:</strong> Document-Grounded Q&amp;A &amp; Condition-Aware Food Guidance (No Meal Plans or Diet Prescriptions) • Never Diagnoses or Alters Medications.
+          {isDemoMode ? ' • Demo Mode: browsing local sample records (sign in with Google for live Gemini AI).' : ''}
         </span>
       </div>
 
@@ -231,8 +281,78 @@ export default function AskHealthPilot() {
             {isLoading && (
               <AIProcessingLoader 
                 message="Virexa is reviewing your uploaded records..." 
-                subMessage="Checking source documents & generating plain-language explanation..." 
+                subMessage="Running planner routing & checking source documents..." 
               />
+            )}
+
+            {activeComparison && (
+              <ReportComparisonCard
+                comparison={activeComparison.comparison}
+                recordA={activeComparison.recordA}
+                recordB={activeComparison.recordB}
+                onClose={() => setActiveComparison(null)}
+              />
+            )}
+
+            {pendingReminder && (
+              <form onSubmit={handleConfirmChatReminder} className="virexa-card" style={{ padding: '14px', border: '1px solid rgba(6,182,212,0.35)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', fontWeight: 700 }}>
+                  <Bell size={16} className="text-teal" />
+                  <span>Confirm Reminder Details Before Saving</span>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Reminder title (e.g., Take Cetirizine 10mg)"
+                  value={pendingReminder.title}
+                  onChange={(e) => setPendingReminder(prev => ({ ...prev, title: e.target.value }))}
+                  className="doc-scope-select"
+                  required
+                />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+                  <select
+                    value={pendingReminder.type}
+                    onChange={(e) => setPendingReminder(prev => ({ ...prev, type: e.target.value }))}
+                    className="doc-scope-select"
+                  >
+                    <option value="Medication">Medication</option>
+                    <option value="Appointment">Appointment</option>
+                    <option value="Lab Test">Lab Test</option>
+                    <option value="Vitals Check">Vitals Check</option>
+                  </select>
+                  <input
+                    type="date"
+                    value={pendingReminder.dueDate}
+                    onChange={(e) => setPendingReminder(prev => ({ ...prev, dueDate: e.target.value }))}
+                    className="doc-scope-select"
+                    required
+                  />
+                  <input
+                    type="time"
+                    value={pendingReminder.dueTime}
+                    onChange={(e) => setPendingReminder(prev => ({ ...prev, dueTime: e.target.value }))}
+                    className="doc-scope-select"
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                  <button type="button" onClick={() => setPendingReminder(null)} className="btn btn-secondary btn-sm">Cancel</button>
+                  <button type="submit" className="btn btn-primary btn-sm">Confirm & Save Reminder</button>
+                </div>
+              </form>
+            )}
+
+            {reminderSavedMsg && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', color: '#34d399', padding: '8px 12px', background: 'rgba(16,185,129,0.1)', borderRadius: '6px' }}>
+                <CheckCircle2 size={14} />
+                <span>{reminderSavedMsg}</span>
+              </div>
+            )}
+
+            {actionRouteHint && (
+              <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                <button onClick={() => navigate(actionRouteHint)} className="btn btn-secondary btn-sm">
+                  Go to {actionRouteHint === '/upload' ? 'Upload Records' : 'Profile Settings'}
+                </button>
+              </div>
             )}
 
             <div ref={messagesEndRef} />
@@ -270,7 +390,7 @@ export default function AskHealthPilot() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               disabled={isLoading}
-              placeholder="Ask about a lab report value, medical term, or documented prescription..."
+              placeholder="Ask about a lab report, prescription, or whether a food fits your recorded conditions..."
               rows={2}
               className="chat-textarea"
             />

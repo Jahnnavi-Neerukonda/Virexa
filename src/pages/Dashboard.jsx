@@ -34,6 +34,16 @@ export default function Dashboard() {
   const [upcomingFollowUp, setUpcomingFollowUp] = useState(null);
   const [recentConsultation, setRecentConsultation] = useState(null);
   const [todaysReminders, setTodaysReminders] = useState([]);
+  const [reminderError, setReminderError] = useState(null);
+  const [showAddReminder, setShowAddReminder] = useState(false);
+  const [newReminder, setNewReminder] = useState({
+    title: '',
+    type: 'Medication',
+    dueDate: '',
+    dueTime: '',
+    repeat: 'None'
+  });
+  const [savingReminder, setSavingReminder] = useState(false);
   const [recentTimeline, setRecentTimeline] = useState([]);
   const [latestVitalsSummary, setLatestVitalsSummary] = useState({
     heartRate: null,
@@ -41,6 +51,18 @@ export default function Dashboard() {
     glucose: null,
     recordsCount: 0
   });
+
+  const isDemoSession = isDemoMode || currentUser?.isDemo || currentUser?.uid?.startsWith('demo');
+
+  const formatMonthDay = (dateStr) => {
+    if (!dateStr) return { month: 'TBD', day: '--' };
+    const parsed = new Date(dateStr + (dateStr.length === 10 ? 'T00:00:00' : ''));
+    if (isNaN(parsed.getTime())) return { month: 'DATE', day: '--' };
+    return {
+      month: parsed.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+      day: String(parsed.getDate())
+    };
+  };
 
   // Load real Firestore or Demo data via dataService
   useEffect(() => {
@@ -52,8 +74,9 @@ export default function Dashboard() {
       }
 
       setLoading(true);
+      setReminderError(null);
       try {
-        const isDemo = isDemoMode || currentUser?.isDemo || currentUser?.uid?.startsWith('demo');
+        const isDemo = isDemoSession;
 
         const [medRes, consultRes, remRes, timeRes, recRes] = await Promise.all([
           dataService.getActiveTreatments(currentUser.uid, isDemo),
@@ -95,28 +118,108 @@ export default function Dashboard() {
         if (medRes.success && medRes.data) setMedicines(medRes.data);
         if (consultRes.success && consultRes.data && consultRes.data.length > 0) {
           setRecentConsultation(consultRes.data[0]);
-          const upcoming = consultRes.data.find(c => c.status === 'scheduled' || c.specialty?.includes('Pulmonology'));
-          setUpcomingFollowUp(upcoming || consultRes.data[0]);
+          const scheduledConsult = consultRes.data.find(
+            c => c.status === 'scheduled' || Boolean(c.followUpDate)
+          );
+          if (scheduledConsult) {
+            setUpcomingFollowUp({
+              title: scheduledConsult.reasonForVisit || scheduledConsult.title || 'Scheduled Follow-up',
+              doctorName: scheduledConsult.doctorName || '',
+              specialty: scheduledConsult.specialty || '',
+              facility: scheduledConsult.facility || '',
+              date: scheduledConsult.followUpDate || scheduledConsult.consultationDate || scheduledConsult.date || ''
+            });
+          } else {
+            setUpcomingFollowUp(null);
+          }
+        } else {
+          setRecentConsultation(null);
+          setUpcomingFollowUp(null);
         }
-        if (remRes.success && remRes.data) setTodaysReminders(remRes.data);
+
+        if (remRes.success && remRes.data) {
+          setTodaysReminders(remRes.data);
+          // Also check if there is a pending Appointment reminder when no scheduled consultation exists
+          const apptReminder = remRes.data.find(r => r.type === 'Appointment' && r.status !== 'completed');
+          if (apptReminder && !(consultRes.success && consultRes.data?.some(c => c.status === 'scheduled' || Boolean(c.followUpDate)))) {
+            setUpcomingFollowUp({
+              title: apptReminder.title,
+              doctorName: apptReminder.notes || '',
+              specialty: 'Appointment Reminder',
+              facility: apptReminder.dueTime ? `Time: ${apptReminder.dueTime}` : '',
+              date: apptReminder.dueDate || ''
+            });
+          }
+        } else if (!remRes.success) {
+          setReminderError(remRes.error || 'Could not load reminders from Firestore.');
+        }
+
         if (timeRes.success && timeRes.data) setRecentTimeline(timeRes.data);
       } catch (err) {
         console.warn('[Dashboard] Data loading notice:', err);
+        setReminderError('Unable to synchronize dashboard data.');
       } finally {
         setLoading(false);
       }
     }
 
     loadDashboardData();
-  }, [currentUser, isDemoMode]);
+  }, [currentUser, isDemoMode, isDemoSession]);
 
-  const toggleReminderStatus = (id) => {
-    setTodaysReminders(prev => prev.map(rem => {
-      if (rem.id === id) {
-        return { ...rem, status: rem.status === 'completed' ? 'pending' : 'completed' };
-      }
-      return rem;
-    }));
+  const toggleReminderStatus = async (rem) => {
+    if (!rem?.id) return;
+    setReminderError(null);
+    const previousStatus = rem.status;
+    const nextStatus = previousStatus === 'completed' ? 'pending' : 'completed';
+
+    setTodaysReminders(prev =>
+      prev.map(item => (item.id === rem.id ? { ...item, status: nextStatus } : item))
+    );
+
+    const res = await dataService.updateReminderStatus(rem.id, nextStatus, isDemoSession);
+    if (!res.success) {
+      // Revert optimistic update on persistence failure
+      setTodaysReminders(prev =>
+        prev.map(item => (item.id === rem.id ? { ...item, status: previousStatus } : item))
+      );
+      setReminderError(res.error || 'Failed to save reminder status to Firestore.');
+    }
+  };
+
+  const handleCreateReminder = async (e) => {
+    e.preventDefault();
+    setReminderError(null);
+    if (!newReminder.title.trim() || !newReminder.dueDate) {
+      setReminderError('Please enter both a reminder title and an explicit date.');
+      return;
+    }
+
+    if (isDemoSession) {
+      setReminderError('Demo Mode does not save new reminders to Firestore. Sign in with Google to save reminders.');
+      return;
+    }
+
+    setSavingReminder(true);
+    const payload = {
+      userId: currentUser.uid,
+      title: newReminder.title.trim(),
+      type: newReminder.type,
+      dueDate: newReminder.dueDate,
+      dueTime: newReminder.dueTime || '',
+      repeat: newReminder.repeat,
+      status: 'pending'
+    };
+
+    const res = await dataService.createReminder(payload, false);
+    setSavingReminder(false);
+
+    if (res.success) {
+      setTodaysReminders(prev => [...prev, { id: res.id, ...payload }]);
+      setNewReminder({ title: '', type: 'Medication', dueDate: '', dueTime: '', repeat: 'None' });
+      setShowAddReminder(false);
+    } else {
+      setReminderError(res.error || 'Failed to save reminder to Firestore.');
+    }
   };
 
   return (
@@ -273,13 +376,19 @@ export default function Dashboard() {
             ) : (
               <div className="followup-box">
                 <div className="date-highlight-badge">
-                  <span className="month-name">AUG</span>
-                  <span className="day-number">10</span>
+                  <span className="month-name">{formatMonthDay(upcomingFollowUp.date).month}</span>
+                  <span className="day-number">{formatMonthDay(upcomingFollowUp.date).day}</span>
                 </div>
                 <div className="followup-details">
-                  <h4>{upcomingFollowUp.reasonForVisit || upcomingFollowUp.reason || upcomingFollowUp.title || 'Asthma Respiratory Check'}</h4>
-                  <p className="doc-line">{upcomingFollowUp.doctorName || 'Dr. Emily Carter'} • {upcomingFollowUp.specialty || 'Pulmonology'}</p>
-                  <p className="facility-line">{upcomingFollowUp.facility || 'Cedar Sinai Medical Center'} (10:30 AM)</p>
+                  <h4>{upcomingFollowUp.title}</h4>
+                  {(upcomingFollowUp.doctorName || upcomingFollowUp.specialty) && (
+                    <p className="doc-line">
+                      {[upcomingFollowUp.doctorName, upcomingFollowUp.specialty].filter(Boolean).join(' • ')}
+                    </p>
+                  )}
+                  {upcomingFollowUp.facility && (
+                    <p className="facility-line">{upcomingFollowUp.facility}</p>
+                  )}
                 </div>
               </div>
             )}
@@ -293,7 +402,7 @@ export default function Dashboard() {
               <Stethoscope size={18} className="text-cyan" />
               <h3>Recent Consultation</h3>
             </div>
-            {recentConsultation && <span className="badge badge-cyan">{recentConsultation.date}</span>}
+            {recentConsultation && <span className="badge badge-cyan">{recentConsultation.consultationDate || recentConsultation.date}</span>}
           </div>
 
           <div className="widget-body">
@@ -305,11 +414,13 @@ export default function Dashboard() {
             ) : (
               <div className="consultation-preview-box">
                 <div className="doc-header">
-                  <h4>{recentConsultation.doctorName || 'Dr. Emily Carter'}</h4>
-                  <span className="specialty-sub">{recentConsultation.specialty || 'Internal Medicine'}</span>
+                  <h4>{recentConsultation.doctorName || 'Attending Physician'}</h4>
+                  {recentConsultation.specialty && <span className="specialty-sub">{recentConsultation.specialty}</span>}
                 </div>
                 {recentConsultation.diagnosis && (
-                  <span className="diagnosis-pill">Diagnosis: {recentConsultation.diagnosis}</span>
+                  <span className="diagnosis-pill">
+                    Diagnosis: {Array.isArray(recentConsultation.diagnosis) ? recentConsultation.diagnosis.join(', ') : recentConsultation.diagnosis}
+                  </span>
                 )}
                 <p className="notes-text">"{recentConsultation.clinicalNotes || recentConsultation.summary || 'Consultation encounter recorded.'}"</p>
               </div>
@@ -322,27 +433,85 @@ export default function Dashboard() {
           <div className="widget-header">
             <div className="widget-title">
               <Bell size={18} className="text-teal" />
-              <h3>Today's Reminders</h3>
+              <h3>Reminders</h3>
             </div>
-            {todaysReminders.length > 0 && (
-              <span className="badge badge-teal">
-                {todaysReminders.filter(r => r.status === 'completed').length}/{todaysReminders.length} Done
-              </span>
-            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {todaysReminders.length > 0 && (
+                <span className="badge badge-teal">
+                  {todaysReminders.filter(r => r.status === 'completed').length}/{todaysReminders.length} Done
+                </span>
+              )}
+              {!isDemoSession && (
+                <button
+                  onClick={() => setShowAddReminder(!showAddReminder)}
+                  className="btn-link-action"
+                  type="button"
+                >
+                  {showAddReminder ? 'Cancel' : '+ Add'}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="widget-body">
+            {reminderError && (
+              <div style={{ fontSize: '0.78rem', color: '#fca5a5', background: 'rgba(239, 68, 68, 0.1)', padding: '8px 10px', borderRadius: '6px' }}>
+                {reminderError}
+              </div>
+            )}
+
+            {showAddReminder && !isDemoSession && (
+              <form onSubmit={handleCreateReminder} style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', background: 'rgba(0,0,0,0.25)', borderRadius: '8px', border: '1px solid var(--border-light)' }}>
+                <input
+                  type="text"
+                  placeholder="Confirmed medication or follow-up title *"
+                  value={newReminder.title}
+                  onChange={(e) => setNewReminder(prev => ({ ...prev, title: e.target.value }))}
+                  style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid var(--border-light)', borderRadius: '6px', padding: '6px 10px', color: 'var(--text-primary)', fontSize: '0.8rem' }}
+                  required
+                />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px' }}>
+                  <select
+                    value={newReminder.type}
+                    onChange={(e) => setNewReminder(prev => ({ ...prev, type: e.target.value }))}
+                    style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid var(--border-light)', borderRadius: '6px', padding: '6px', color: 'var(--text-primary)', fontSize: '0.75rem' }}
+                  >
+                    <option value="Medication">Medication</option>
+                    <option value="Appointment">Appointment</option>
+                    <option value="Lab Test">Lab Test</option>
+                    <option value="Vitals Check">Vitals Check</option>
+                  </select>
+                  <input
+                    type="date"
+                    value={newReminder.dueDate}
+                    onChange={(e) => setNewReminder(prev => ({ ...prev, dueDate: e.target.value }))}
+                    style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid var(--border-light)', borderRadius: '6px', padding: '6px', color: 'var(--text-primary)', fontSize: '0.75rem' }}
+                    required
+                  />
+                  <input
+                    type="time"
+                    value={newReminder.dueTime}
+                    onChange={(e) => setNewReminder(prev => ({ ...prev, dueTime: e.target.value }))}
+                    style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid var(--border-light)', borderRadius: '6px', padding: '6px', color: 'var(--text-primary)', fontSize: '0.75rem' }}
+                  />
+                </div>
+                <button type="submit" disabled={savingReminder} className="btn btn-primary btn-sm">
+                  {savingReminder ? 'Saving...' : 'Confirm & Save Reminder'}
+                </button>
+              </form>
+            )}
+
             {todaysReminders.length === 0 ? (
               <div className="widget-empty-state">
                 <Bell size={24} className="text-muted" />
-                <span>No reminders set for today.</span>
+                <span>No reminders set yet.</span>
               </div>
             ) : (
               todaysReminders.map((rem, idx) => (
                 <div 
                   key={rem.id || idx} 
                   className={`reminder-item ${rem.status === 'completed' ? 'completed' : ''}`}
-                  onClick={() => toggleReminderStatus(rem.id)}
+                  onClick={() => toggleReminderStatus(rem)}
                 >
                   {rem.status === 'completed' ? (
                     <CheckCircle2 size={18} className="text-emerald" />
@@ -351,7 +520,9 @@ export default function Dashboard() {
                   )}
                   <div className="reminder-text-group">
                     <span className="rem-title">{rem.title}</span>
-                    <span className="rem-time">{rem.time || '08:00 AM'}</span>
+                    <span className="rem-time">
+                      {[rem.dueDate, rem.dueTime || rem.time, rem.type].filter(Boolean).join(' • ') || 'Confirmed reminder'}
+                    </span>
                   </div>
                 </div>
               ))

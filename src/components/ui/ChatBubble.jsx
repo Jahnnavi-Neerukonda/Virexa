@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bot, User } from 'lucide-react';
 import WhyThisAnswerBox from './WhyThisAnswerBox';
+import FoodGuidanceCard from './FoodGuidanceCard';
 
 export default function ChatBubble({ message }) {
   const isAI = message.sender === 'ai';
@@ -12,27 +13,33 @@ export default function ChatBubble({ message }) {
       </div>
 
       <div className="bubble-content-wrapper">
-        <div className={`bubble-card ${isAI ? 'ai-bubble' : 'user-bubble'}`}>
-          <div className="bubble-meta">
-            <span className="sender-name">{isAI ? 'Virexa HealthPilot' : 'You'}</span>
-            <span className="timestamp">{message.timestamp}</span>
-          </div>
+        {isAI && message.foodGuidance ? (
+          <FoodGuidanceCard guidance={message.foodGuidance} />
+        ) : (
+          <>
+            <div className={`bubble-card ${isAI ? 'ai-bubble' : 'user-bubble'}`}>
+              <div className="bubble-meta">
+                <span className="sender-name">{isAI ? 'Virexa HealthPilot' : 'You'}</span>
+                <span className="timestamp">{message.timestamp}</span>
+              </div>
 
-          <div className="markdown-body">
-            {message.text.split('\n').map((line, idx) => (
-              <p key={idx}>{line}</p>
-            ))}
-          </div>
-        </div>
+              <div className="markdown-body">
+                {message.text.split('\n').map((line, idx) => (
+                  <p key={idx}>{line}</p>
+                ))}
+              </div>
+            </div>
 
-        {/* Display "Why this answer?" Transparency Box for AI Messages */}
-        {isAI && (
-          <WhyThisAnswerBox
-            historyUsed={message.historyUsed || []}
-            doctorAdviceUsed={Boolean(message.doctorAdviceUsed)}
-            generalKnowledgeUsed={Boolean(message.generalKnowledgeUsed)}
-            doctorName={message.doctorName || ''}
-          />
+            {/* Display "Why this answer?" Transparency Box for AI Messages */}
+            {isAI && (
+              <WhyThisAnswerBox
+                historyUsed={message.historyUsed || []}
+                doctorAdviceUsed={Boolean(message.doctorAdviceUsed)}
+                generalKnowledgeUsed={Boolean(message.generalKnowledgeUsed)}
+                doctorName={message.doctorName || ''}
+              />
+            )}
+          </>
         )}
       </div>
 

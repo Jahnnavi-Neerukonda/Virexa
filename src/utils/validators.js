@@ -2,7 +2,7 @@
  * Virexa Healthcare Utility - Validation & Sanitization Module
  */
 
-const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
+const MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB (aligned with backend & Storage rules)
 const ALLOWED_MIME_TYPES = [
   'application/pdf',
   'image/png',
@@ -26,7 +26,7 @@ export function validateUploadFile(file) {
     const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
     return { 
       valid: false, 
-      error: `File size (${sizeMB} MB) exceeds maximum limit of 50 MB.` 
+      error: `File size (${sizeMB} MB) exceeds maximum limit of 15 MB.` 
     };
   }
 

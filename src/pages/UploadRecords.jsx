@@ -150,6 +150,7 @@ export default function UploadRecords() {
         plainLanguageSummary: finalConfirmedData.plainLanguageSummary || '',
         extractedVitals: finalConfirmedData.extractedVitals || [],
         terminologyExplanations: finalConfirmedData.terminologyExplanations || [],
+        dietaryInstructions: finalConfirmedData.dietaryInstructions || [],
         extractedMedications: finalConfirmedData.extractedMedications || [],
         prescriptionIssues: finalConfirmedData.prescriptionIssues || {},
         unreadableOrUncertain: finalConfirmedData.unreadableOrUncertain || [],
@@ -200,6 +201,15 @@ export default function UploadRecords() {
         {/* Left Column: Dropzone & Pipeline Status */}
         <div className="virexa-card upload-card-box">
           <h3>Upload Report or Prescription</h3>
+
+          {isDemoMode && (
+            <div className="error-banner" style={{ background: 'rgba(2, 132, 199, 0.12)', borderColor: 'rgba(56, 189, 248, 0.35)', color: '#7dd3fc' }}>
+              <AlertTriangle size={18} className="text-cyan" />
+              <span>
+                <strong>Demo Mode Active:</strong> You can browse and filter the sample medical records on the right. Live file upload and Gemini extraction require signing in with Google.
+              </span>
+            </div>
+          )}
 
           {errorBanner && (
             <div className="error-banner">
@@ -261,7 +271,7 @@ export default function UploadRecords() {
                   <UploadCloud size={32} className="text-cyan" />
                 </div>
                 <span className="dropzone-title">Drag & drop your medical report or prescription</span>
-                <span className="dropzone-subtitle">Supports PDF, PNG, JPG, WEBP, TXT (Max 50MB)</span>
+                <span className="dropzone-subtitle">Supports PDF, PNG, JPG, WEBP, TXT (Max 15MB)</span>
                 <span className="btn btn-primary text-xs mt-2">
                   <Sparkles size={14} /> Run Upload Workflow
                 </span>

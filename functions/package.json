@@ -1,0 +1,20 @@
+{
+  "name": "virexa-functions",
+  "description": "Secure Firebase Cloud Functions backend for Virexa AI Healthcare Platform",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test test/geminiHandler.test.js test/nutritionEvidence.test.js",
+    "test:live": "node --test test/liveGemini.test.js",
+    "serve": "firebase emulators:start --only functions",
+    "deploy": "firebase deploy --only functions"
+  },
+  "dependencies": {
+    "@google/genai": "^3.11.1",
+    "firebase-admin": "^13.2.0",
+    "firebase-functions": "^6.3.2"
+  },
+  "private": true
+}

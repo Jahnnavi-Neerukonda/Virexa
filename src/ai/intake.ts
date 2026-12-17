@@ -1,5 +1,5 @@
 import { ExtractedMedicalData } from './types';
-import { executeGeminiPrompt, isGeminiAvailable } from './geminiClient';
+import { executeMedicalIntakeProxy, isGeminiAvailable } from './geminiClient';
 
 const MEDICAL_EXTRACTION_PROMPT = `You are the Virexa Agentic AI Medical Document & Prescription Intake Module.
 Analyze the uploaded medical document (Lab Report, Prescription, Imaging, Discharge Summary, Vaccination Record, or Doctor Note).
@@ -43,6 +43,13 @@ Return ONLY a clean JSON object with NO markdown formatting matching this exact 
       "sourceSection": "Page 1 / Section Name"
     }
   ],
+  "dietaryInstructions": [
+    {
+      "instruction": "Exact dietary guidance or restriction documented by clinician (only if explicitly present)",
+      "condition": "Related condition if stated or null",
+      "sourceSection": "Page 1 / Recommendations"
+    }
+  ],
   "extractedMedications": [
     {
       "medicineName": "Exact medicine name or Unclear",
@@ -72,27 +79,37 @@ Return ONLY a clean JSON object with NO markdown formatting matching this exact 
 }`;
 
 /**
- * AI Intake Module - Extracts structured clinical & prescription JSON from medical documents.
- * Never returns fabricated medical data on failure.
+ * AI Intake Module - Extracts structured clinical & prescription JSON from medical documents
+ * via authenticated Firebase Cloud Functions. Never returns fabricated medical data on failure.
  */
 export async function processMedicalIntake(
   fileOrBase64: File | Blob | string,
   fileType: string,
-  fileName: string = ''
+  fileName: string = '',
+  storagePath: string = ''
 ): Promise<ExtractedMedicalData> {
   if (!isGeminiAvailable()) {
     throw new Error(
-      'Gemini AI is not configured (missing VITE_GEMINI_API_KEY). Unable to extract document details without fabricating data.'
+      'Live Gemini document extraction requires Firebase authentication. Sign in with Google to extract uploaded medical documents.'
     );
   }
 
-  let promptParts: Array<any>;
+  let rawJSON: string;
 
-  if ((fileOrBase64 instanceof File || fileOrBase64 instanceof Blob) && fileType === 'text/plain') {
+  if (storagePath && !storagePath.startsWith('demo/')) {
+    rawJSON = await executeMedicalIntakeProxy({
+      prompt: MEDICAL_EXTRACTION_PROMPT,
+      fileName: fileName || 'uploaded_document',
+      storagePath,
+      mimeType: fileType || 'application/pdf'
+    });
+  } else if ((fileOrBase64 instanceof File || fileOrBase64 instanceof Blob) && fileType === 'text/plain') {
     const textContent = await fileOrBase64.text();
-    promptParts = [
-      `${MEDICAL_EXTRACTION_PROMPT}\n\nDocument Filename: ${fileName || 'document.txt'}\n\nDocument Text:\n${textContent}`
-    ];
+    rawJSON = await executeMedicalIntakeProxy({
+      prompt: MEDICAL_EXTRACTION_PROMPT,
+      fileName: fileName || 'document.txt',
+      textContent
+    });
   } else {
     let base64Data = '';
     if (fileOrBase64 instanceof File || fileOrBase64 instanceof Blob) {
@@ -102,20 +119,16 @@ export async function processMedicalIntake(
     }
 
     const mimeType = fileType || 'image/jpeg';
-    const imagePart = {
+    rawJSON = await executeMedicalIntakeProxy({
+      prompt: MEDICAL_EXTRACTION_PROMPT,
+      fileName: fileName || 'uploaded_document',
       inlineData: {
         data: base64Data.replace(/^data:(.*);base64,/, ''),
         mimeType
       }
-    };
-
-    promptParts = [
-      `${MEDICAL_EXTRACTION_PROMPT}\n\nDocument Filename: ${fileName || 'uploaded_document'}`,
-      imagePart
-    ];
+    });
   }
 
-  const rawJSON = await executeGeminiPrompt(promptParts, true);
   let parsed: any;
   try {
     parsed = JSON.parse(rawJSON.replace(/```json|```/g, '').trim());
@@ -138,6 +151,7 @@ function normalizeExtractedData(raw: any, fileName: string): ExtractedMedicalDat
     plainLanguageSummary: raw?.plainLanguageSummary || '',
     extractedVitals: Array.isArray(raw?.extractedVitals) ? raw.extractedVitals : [],
     terminologyExplanations: Array.isArray(raw?.terminologyExplanations) ? raw.terminologyExplanations : [],
+    dietaryInstructions: Array.isArray(raw?.dietaryInstructions) ? raw.dietaryInstructions : [],
     extractedMedications: Array.isArray(raw?.extractedMedications) ? raw.extractedMedications : [],
     prescriptionIssues: {
       unclearHandwriting: Array.isArray(raw?.prescriptionIssues?.unclearHandwriting) ? raw.prescriptionIssues.unclearHandwriting : [],

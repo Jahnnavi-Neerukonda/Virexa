@@ -5,6 +5,7 @@
 export type WorkflowType = 
   | 'UploadMedicalRecord'
   | 'AskMedicalQuestion'
+  | 'FoodGuidance'
   | 'UpdateProfile'
   | 'GenerateReminder'
   | 'RetrieveHistory'
@@ -30,6 +31,14 @@ export interface ExtractedVital {
 export interface TerminologyExplanation {
   term: string;
   plainExplanation: string;
+  sourceSection?: string;
+}
+
+export interface DietaryInstruction {
+  instruction: string;
+  condition?: string;
+  sourceRecordTitle?: string;
+  date?: string;
   sourceSection?: string;
 }
 
@@ -67,6 +76,7 @@ export interface ExtractedMedicalData {
   plainLanguageSummary?: string;
   extractedVitals: ExtractedVital[];
   terminologyExplanations?: TerminologyExplanation[];
+  dietaryInstructions?: DietaryInstruction[];
   extractedMedications?: ExtractedMedication[];
   prescriptionIssues?: PrescriptionIssues;
   unreadableOrUncertain?: string[];
@@ -128,6 +138,7 @@ export interface GroundedReportRecord {
   extractedVitals?: ExtractedVital[];
   extractedMedications?: ExtractedMedication[];
   terminologyExplanations?: TerminologyExplanation[];
+  dietaryInstructions?: DietaryInstruction[];
   prescriptionIssues?: PrescriptionIssues;
   unreadableOrUncertain?: string[];
   pageSections?: DocumentPageSection[];
@@ -153,9 +164,26 @@ export interface PatientContext {
   }>;
   allergies: string[];
   doctorAdvice: Array<{ doctor: string; advice: string; date: string }>;
+  dietaryInstructions?: DietaryInstruction[];
   reports: GroundedReportRecord[];
   recentSymptoms: string[];
+  temporaryMemories?: Array<{
+    id?: string;
+    queryText: string;
+    tempSymptomTags: string[];
+    responseSummary: string;
+  }>;
   rawProfile?: any;
+}
+
+export interface ReminderProposal {
+  title: string;
+  type: 'Medication' | 'Appointment' | 'Lab Test' | 'Vitals Check';
+  dueDate: string;
+  dueTime: string;
+  repeat: 'None' | 'Daily' | 'Weekly' | 'Monthly';
+  notes?: string;
+  needsUserInput?: boolean;
 }
 
 export interface ReasoningCitation {
@@ -171,4 +199,32 @@ export interface ReasoningResponse {
   refusedUnsafeRecommendation?: boolean;
   citations?: ReasoningCitation[];
   disclaimer: string;
+}
+
+export type FoodGuidanceVerdict = 'YES' | 'NO' | 'NEEDS_REVIEW';
+
+export interface NutritionReferenceSource {
+  sourceName: string;
+  sourceUrl?: string;
+  category?: 'NUTRITION_FACT' | 'CLINICAL_GUIDELINE' | 'EVIDENCE_GAP';
+  provenance?: string;
+  detail: string;
+}
+
+export interface FoodGuidanceResult {
+  verdict: FoodGuidanceVerdict;
+  foodItem?: string | null;
+  shortAnswer: string;
+  whyExplanation: string;
+  beneficialSuggestions?: string[];
+  moderationNotes?: string[];
+  patientRecordsUsed: string[];
+  recordsAvailable: boolean;
+  hasConflictingRecords?: boolean;
+  hasOutdatedRecords?: boolean;
+  allergyUncertainty?: boolean;
+  usdaLookupUsed?: boolean;
+  scopeBlocked?: boolean;
+  warnings: string[];
+  evidenceSources: NutritionReferenceSource[];
 }

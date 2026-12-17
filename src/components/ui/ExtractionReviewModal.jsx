@@ -30,6 +30,7 @@ export default function ExtractionReviewModal({
     plainLanguageSummary: safeData.plainLanguageSummary || '',
     extractedVitals: safeData.extractedVitals || [],
     terminologyExplanations: safeData.terminologyExplanations || [],
+    dietaryInstructions: safeData.dietaryInstructions || [],
     extractedMedications: safeData.extractedMedications || [],
     prescriptionIssues: safeData.prescriptionIssues || {
       unclearHandwriting: [],
@@ -377,6 +378,25 @@ export default function ExtractionReviewModal({
               ) : (
                 <p className="muted-val">No structured medication entries could be clearly read from this prescription. Please verify directly with your pharmacist or doctor.</p>
               )}
+            </div>
+          )}
+
+          {/* Documented Clinician Dietary Instructions */}
+          {formData.dietaryInstructions && formData.dietaryInstructions.length > 0 && (
+            <div className="vitals-table-section">
+              <div className="table-header-title">
+                <BookOpen size={16} className="text-emerald" />
+                <h4>Clinician Dietary Instructions ({formData.dietaryInstructions.length})</h4>
+              </div>
+              <div className="terms-list">
+                {formData.dietaryInstructions.map((d, idx) => (
+                  <div key={idx} className="term-item-row">
+                    <strong>{d.condition || 'Dietary Guidance'}</strong>
+                    {d.sourceSection && <span className="term-sec-tag">{d.sourceSection}</span>}
+                    <p>{d.instruction}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
