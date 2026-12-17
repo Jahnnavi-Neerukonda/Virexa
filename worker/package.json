@@ -1,0 +1,17 @@
+{
+  "name": "virexa-spark-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker secure backend for Virexa AI Healthcare Platform (Spark-compatible)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "jose": "^5.9.6"
+  },
+  "devDependencies": {
+    "wrangler": "^3.99.0"
+  }
+}

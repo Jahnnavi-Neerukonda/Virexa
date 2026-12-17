@@ -45,22 +45,24 @@ export default function Profile() {
         const data = await dataService.getUserProfile(currentUser.uid, isDemo) || userProfile || {};
         
         setProfileData({
-          displayName: currentUser.displayName || data.displayName || 'Jahnavi',
-          email: currentUser.email || data.email || 'jahnavi@demo.virexa.health',
-          bloodType: data.bloodType || 'O+',
-          age: data.age || 32,
-          gender: data.gender || 'Female',
-          height: data.height || '164 cm',
-          weight: data.weight || '72 kg',
-          allergies: data.allergies || ['Penicillin'],
-          conditions: data.conditions || ['Mild Asthma', 'Seasonal Allergic Rhinitis'],
-          medications: data.medications || [],
-          emergencyContact: data.emergencyContact || { name: 'Renuka', relation: 'Sister', phone: '+1 (555) 019-2834' },
-          insurance: data.insurance || { provider: 'Aetna Health Gold', policyNumber: 'AET-992810-X' }
+          displayName: currentUser.displayName || data.displayName || (isDemo ? 'Jahnavi' : 'Patient'),
+          email: currentUser.email || data.email || (isDemo ? 'jahnavi@demo.virexa.health' : ''),
+          bloodType: data.bloodType ?? (isDemo ? 'O+' : ''),
+          age: data.age ?? (isDemo ? 32 : ''),
+          gender: data.gender ?? (isDemo ? 'Female' : ''),
+          height: data.height ?? (isDemo ? '164 cm' : ''),
+          weight: data.weight ?? (isDemo ? '72 kg' : ''),
+          allergies: Array.isArray(data.allergies) ? data.allergies : (isDemo ? ['Penicillin'] : []),
+          conditions: Array.isArray(data.conditions) ? data.conditions : (isDemo ? ['Mild Asthma', 'Seasonal Allergic Rhinitis'] : []),
+          medications: Array.isArray(data.medications) ? data.medications : [],
+          emergencyContact: data.emergencyContact || (isDemo ? { name: 'Renuka', relation: 'Sister', phone: '+1 (555) 019-2834' } : { name: '', relation: '', phone: '' }),
+          insurance: data.insurance || (isDemo ? { provider: 'Aetna Health Gold', policyNumber: 'AET-992810-X' } : { provider: '', policyNumber: '' })
         });
 
-        setAllergiesInput((data.allergies || ['Penicillin']).join(', '));
-        setConditionsInput((data.conditions || ['Mild Asthma', 'Seasonal Allergic Rhinitis']).join(', '));
+        const initAllergies = Array.isArray(data.allergies) ? data.allergies : (isDemo ? ['Penicillin'] : []);
+        const initConditions = Array.isArray(data.conditions) ? data.conditions : (isDemo ? ['Mild Asthma', 'Seasonal Allergic Rhinitis'] : []);
+        setAllergiesInput(initAllergies.join(', '));
+        setConditionsInput(initConditions.join(', '));
       }
     }
     fetchProfile();
@@ -303,18 +305,6 @@ export default function Profile() {
           gap: 20px;
         }
 
-        .success-banner {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          padding: 12px 16px;
-          background: rgba(16, 185, 129, 0.12);
-          border: 1px solid rgba(16, 185, 129, 0.3);
-          border-radius: var(--radius-sm);
-          color: #34d399;
-          font-size: 0.875rem;
-        }
-
         .profile-grid {
           display: grid;
           grid-template-columns: 320px 1fr;
@@ -338,19 +328,19 @@ export default function Profile() {
         .large-profile-avatar {
           width: 80px;
           height: 80px;
-          border-radius: 50%;
+          border-radius: 20px;
           object-fit: cover;
-          border: 2px solid var(--teal);
+          border: 2px solid var(--sage);
         }
 
         .identity-text h3 {
-          font-size: 1.1rem;
+          font-size: 1.15rem;
           font-weight: 700;
         }
 
         .email-label {
-          font-size: 0.8rem;
-          color: var(--text-muted);
+          font-size: 0.85rem;
+          color: var(--text-secondary);
         }
 
         .identity-meta-list {
@@ -359,7 +349,7 @@ export default function Profile() {
           gap: 12px;
           padding-top: 14px;
           border-top: 1px solid var(--border-light);
-          font-size: 0.8rem;
+          font-size: 0.86rem;
         }
 
         .meta-line {
@@ -369,8 +359,8 @@ export default function Profile() {
         }
 
         .uid-code {
-          font-size: 0.725rem;
-          color: #38bdf8;
+          font-size: 0.8rem;
+          color: var(--primary-hover);
           word-break: break-all;
         }
 
@@ -393,7 +383,7 @@ export default function Profile() {
         }
 
         .card-title-row h3 {
-          font-size: 0.95rem;
+          font-size: 1rem;
           font-weight: 700;
         }
 
@@ -416,22 +406,22 @@ export default function Profile() {
         }
 
         .input-group label {
-          font-size: 0.775rem;
+          font-size: 0.84rem;
           font-weight: 600;
-          color: var(--text-muted);
+          color: var(--text-secondary);
         }
 
         .input-field {
-          background: rgba(0, 0, 0, 0.3);
+          background: var(--cream);
           border: 1px solid var(--border-light);
-          border-radius: var(--radius-sm);
-          padding: 8px 12px;
+          border-radius: 8px;
+          padding: 10px 12px;
+          min-height: 42px;
           color: var(--text-primary);
-          font-size: 0.875rem;
-          outline: none;
+          font-size: 0.94rem;
         }
         .input-field:focus {
-          border-color: #38bdf8;
+          border-color: var(--primary);
         }
 
         @media (max-width: 900px) {

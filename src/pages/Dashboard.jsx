@@ -15,10 +15,8 @@ import {
   ArrowRight, 
   CheckCircle2, 
   Circle, 
-  Activity, 
-  Heart, 
-  Droplet, 
-  UserCheck,
+  Utensils,
+  FileText,
   FolderOpen
 } from 'lucide-react';
 
@@ -53,6 +51,60 @@ export default function Dashboard() {
   });
 
   const isDemoSession = isDemoMode || currentUser?.isDemo || currentUser?.uid?.startsWith('demo');
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning!';
+    if (hour < 17) return 'Good afternoon!';
+    return 'Good evening!';
+  };
+
+  const quickFeatureCards = [
+    {
+      title: 'My Medical Records',
+      description: 'Your reports and prescriptions, organized.',
+      icon: FileText,
+      tone: 'peach',
+      onClick: () => navigate('/upload')
+    },
+    {
+      title: 'HealthPilot',
+      description: 'Ask questions about your health information.',
+      icon: Sparkles,
+      tone: 'mint',
+      onClick: () => navigate('/ask-healthpilot')
+    },
+    {
+      title: 'Food Guidance',
+      description: 'Get help with everyday food choices.',
+      icon: Utensils,
+      tone: 'yellow',
+      onClick: () => navigate('/ask-healthpilot', { state: { initialPrompt: 'Can I eat mango based on my records?' } })
+    },
+    {
+      title: 'Medication Review',
+      description: 'Review your medicines in one place.',
+      icon: Pill,
+      tone: 'lavender',
+      onClick: () => navigate('/ask-healthpilot', { state: { initialPrompt: 'Check my medicines for duplicates or conflicts' } })
+    },
+    {
+      title: 'Consultation Notes',
+      description: 'Keep important doctor instructions organized.',
+      icon: Stethoscope,
+      tone: 'cream',
+      onClick: () => navigate('/consultations')
+    },
+    {
+      title: 'Reminders',
+      description: 'Stay on top of medicines and appointments.',
+      icon: Bell,
+      tone: 'peach',
+      onClick: () => {
+        document.getElementById('reminders-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  ];
 
   const formatMonthDay = (dateStr) => {
     if (!dateStr) return { month: 'TBD', day: '--' };
@@ -236,77 +288,62 @@ export default function Dashboard() {
         <WelcomeOnboardingCard userName={currentUser?.displayName || userProfile?.displayName || 'Patient'} />
       )}
 
-      {/* Top Banner & Quick Action Buttons */}
-      <div className="dashboard-header-card virexa-card flex-between">
-        <div className="user-welcome-box">
-          <div className="welcome-avatar-icon">
-            <UserCheck size={24} className="text-cyan" />
-          </div>
-          <div>
-            <h2>Welcome, {currentUser?.displayName || userProfile?.displayName || 'Jahnavi'}</h2>
-            <p>
-              {hasRecords 
-                ? `Your AI health pilot is actively monitoring medical parameters for ${currentUser?.displayName || 'Jahnavi'}.`
-                : "Your health journey starts here. Upload your first record to activate AI monitoring."}
-            </p>
-          </div>
+      {/* Welcoming Hero Greeting */}
+      <div className="dashboard-hero-card virexa-card">
+        <div className="hero-text-col">
+          <span className="hero-greeting">
+            {getGreeting()} 👋 {currentUser?.displayName || userProfile?.displayName ? `Welcome back, ${currentUser?.displayName || userProfile?.displayName}` : ''}
+          </span>
+          <h2>How can we help you today?</h2>
+          <p>Your health information, all in one place.</p>
         </div>
 
-        {/* Quick Action CTAs */}
         <div className="cta-button-group">
           <button 
+            type="button"
             onClick={() => navigate('/upload')} 
-            className="btn btn-primary cta-btn"
+            className="btn btn-primary"
           >
-            <UploadCloud size={16} />
-            <span>Upload Document</span>
+            <UploadCloud size={17} />
+            <span>Upload Record</span>
           </button>
 
           <button 
+            type="button"
             onClick={() => navigate('/ask-healthpilot')} 
-            className="btn btn-secondary cta-btn-ai"
+            className="btn btn-secondary"
           >
-            <Sparkles size={16} className="text-cyan animate-pulse" />
+            <Sparkles size={17} className="text-coral" aria-hidden="true" />
             <span>Ask HealthPilot</span>
           </button>
         </div>
       </div>
 
-      {/* Vitals Summary Row */}
-      <div className="stats-grid">
-        <StatCard
-          title="Heart Rate"
-          value={latestVitalsSummary.heartRate ? latestVitalsSummary.heartRate.value : "--"}
-          unit="bpm"
-          trend={latestVitalsSummary.heartRate ? latestVitalsSummary.heartRate.trend : "Not in records"}
-          status="good"
-          icon={Heart}
-        />
-        <StatCard
-          title="Blood Pressure"
-          value={latestVitalsSummary.bloodPressure ? latestVitalsSummary.bloodPressure.value : "--/--"}
-          unit="mmHg"
-          trend={latestVitalsSummary.bloodPressure ? latestVitalsSummary.bloodPressure.trend : "Not in records"}
-          status="good"
-          icon={Activity}
-        />
-        <StatCard
-          title="Fasting Glucose"
-          value={latestVitalsSummary.glucose ? latestVitalsSummary.glucose.value : "--"}
-          unit="mg/dL"
-          trend={latestVitalsSummary.glucose ? latestVitalsSummary.glucose.trend : "Not in records"}
-          status="good"
-          icon={Droplet}
-        />
-        <StatCard
-          title="Uploaded Records"
-          value={String(latestVitalsSummary.recordsCount)}
-          unit="docs"
-          trend={latestVitalsSummary.recordsCount > 0 ? "Indexed" : "Ready to Upload"}
-          status="good"
-          icon={Sparkles}
-        />
-      </div>
+      {/* 6 Friendly Feature Action Cards */}
+      <section aria-label="Main Virexa features" className="feature-cards-grid">
+        {quickFeatureCards.map((card) => {
+          const IconComponent = card.icon;
+          return (
+            <button
+              key={card.title}
+              type="button"
+              onClick={card.onClick}
+              className={`virexa-card feature-hub-card feature-tone-${card.tone}`}
+            >
+              <div className={`feature-icon-wrap tone-bg-${card.tone}`}>
+                <IconComponent size={22} aria-hidden="true" />
+              </div>
+              <div className="feature-card-copy">
+                <h3>{card.title}</h3>
+                <p>{card.description}</p>
+              </div>
+              <span className="feature-card-arrow" aria-hidden="true">
+                <ArrowRight size={17} />
+              </span>
+            </button>
+          );
+        })}
+      </section>
 
       {/* Main Widgets Layout Grid */}
       <div className="dashboard-widgets-grid">
@@ -314,7 +351,7 @@ export default function Dashboard() {
         <div className="virexa-card widget-card">
           <div className="widget-header">
             <div className="widget-title">
-              <Pill size={18} className="text-amber" />
+              <Pill size={19} className="text-coral" aria-hidden="true" />
               <h3>Documented Medications</h3>
             </div>
             {hasRecords && medicines.length > 0 && (
@@ -341,8 +378,8 @@ export default function Dashboard() {
                       <span className="med-dosage">General Purpose: {med.generalPurpose}</span>
                     )}
                     {med.missingFields && med.missingFields.length > 0 && (
-                      <span className="med-dosage" style={{ color: '#fbbf24' }}>
-                        Missing/Unclear: {med.missingFields.join(', ')} (Confirm with pharmacist/doctor)
+                      <span className="med-missing-note">
+                        Needs review: {med.missingFields.join(', ')} (Confirm with pharmacist or doctor)
                       </span>
                     )}
                   </div>
@@ -361,7 +398,7 @@ export default function Dashboard() {
         <div className="virexa-card widget-card">
           <div className="widget-header">
             <div className="widget-title">
-              <CalendarClock size={18} className="text-violet" />
+              <CalendarClock size={19} className="text-sage" aria-hidden="true" />
               <h3>Upcoming Follow-up</h3>
             </div>
             {upcomingFollowUp && <span className="badge badge-violet">Scheduled</span>}
@@ -399,7 +436,7 @@ export default function Dashboard() {
         <div className="virexa-card widget-card">
           <div className="widget-header">
             <div className="widget-title">
-              <Stethoscope size={18} className="text-cyan" />
+              <Stethoscope size={19} className="text-coral" aria-hidden="true" />
               <h3>Recent Consultation</h3>
             </div>
             {recentConsultation && <span className="badge badge-cyan">{recentConsultation.consultationDate || recentConsultation.date}</span>}
@@ -422,17 +459,17 @@ export default function Dashboard() {
                     Diagnosis: {Array.isArray(recentConsultation.diagnosis) ? recentConsultation.diagnosis.join(', ') : recentConsultation.diagnosis}
                   </span>
                 )}
-                <p className="notes-text">"{recentConsultation.clinicalNotes || recentConsultation.summary || 'Consultation encounter recorded.'}"</p>
+                <p className="notes-text">&ldquo;{recentConsultation.clinicalNotes || recentConsultation.summary || 'Consultation encounter recorded.'}&rdquo;</p>
               </div>
             )}
           </div>
         </div>
 
-        {/* WIDGET 4: Today's Reminders */}
-        <div className="virexa-card widget-card">
+        {/* WIDGET 4: Reminders */}
+        <div id="reminders-section" className="virexa-card widget-card">
           <div className="widget-header">
             <div className="widget-title">
-              <Bell size={18} className="text-teal" />
+              <Bell size={19} className="text-coral" aria-hidden="true" />
               <h3>Reminders</h3>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -447,7 +484,7 @@ export default function Dashboard() {
                   className="btn-link-action"
                   type="button"
                 >
-                  {showAddReminder ? 'Cancel' : '+ Add'}
+                  {showAddReminder ? 'Cancel' : '+ Add Reminder'}
                 </button>
               )}
             </div>
@@ -455,26 +492,26 @@ export default function Dashboard() {
 
           <div className="widget-body">
             {reminderError && (
-              <div style={{ fontSize: '0.78rem', color: '#fca5a5', background: 'rgba(239, 68, 68, 0.1)', padding: '8px 10px', borderRadius: '6px' }}>
+              <div className="dash-reminder-error" role="alert">
                 {reminderError}
               </div>
             )}
 
             {showAddReminder && !isDemoSession && (
-              <form onSubmit={handleCreateReminder} style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', background: 'rgba(0,0,0,0.25)', borderRadius: '8px', border: '1px solid var(--border-light)' }}>
+              <form onSubmit={handleCreateReminder} className="dash-add-reminder-form">
                 <input
                   type="text"
                   placeholder="Confirmed medication or follow-up title *"
                   value={newReminder.title}
                   onChange={(e) => setNewReminder(prev => ({ ...prev, title: e.target.value }))}
-                  style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid var(--border-light)', borderRadius: '6px', padding: '6px 10px', color: 'var(--text-primary)', fontSize: '0.8rem' }}
+                  className="dash-form-input"
                   required
                 />
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px' }}>
+                <div className="dash-form-grid">
                   <select
                     value={newReminder.type}
                     onChange={(e) => setNewReminder(prev => ({ ...prev, type: e.target.value }))}
-                    style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid var(--border-light)', borderRadius: '6px', padding: '6px', color: 'var(--text-primary)', fontSize: '0.75rem' }}
+                    className="dash-form-input"
                   >
                     <option value="Medication">Medication</option>
                     <option value="Appointment">Appointment</option>
@@ -485,14 +522,14 @@ export default function Dashboard() {
                     type="date"
                     value={newReminder.dueDate}
                     onChange={(e) => setNewReminder(prev => ({ ...prev, dueDate: e.target.value }))}
-                    style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid var(--border-light)', borderRadius: '6px', padding: '6px', color: 'var(--text-primary)', fontSize: '0.75rem' }}
+                    className="dash-form-input"
                     required
                   />
                   <input
                     type="time"
                     value={newReminder.dueTime}
                     onChange={(e) => setNewReminder(prev => ({ ...prev, dueTime: e.target.value }))}
-                    style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid var(--border-light)', borderRadius: '6px', padding: '6px', color: 'var(--text-primary)', fontSize: '0.75rem' }}
+                    className="dash-form-input"
                   />
                 </div>
                 <button type="submit" disabled={savingReminder} className="btn btn-primary btn-sm">
@@ -508,15 +545,16 @@ export default function Dashboard() {
               </div>
             ) : (
               todaysReminders.map((rem, idx) => (
-                <div 
-                  key={rem.id || idx} 
+                <button
+                  key={rem.id || idx}
+                  type="button"
                   className={`reminder-item ${rem.status === 'completed' ? 'completed' : ''}`}
                   onClick={() => toggleReminderStatus(rem)}
                 >
                   {rem.status === 'completed' ? (
-                    <CheckCircle2 size={18} className="text-emerald" />
+                    <CheckCircle2 size={20} className="text-sage" aria-hidden="true" />
                   ) : (
-                    <Circle size={18} className="text-muted" />
+                    <Circle size={20} className="text-muted" aria-hidden="true" />
                   )}
                   <div className="reminder-text-group">
                     <span className="rem-title">{rem.title}</span>
@@ -524,33 +562,34 @@ export default function Dashboard() {
                       {[rem.dueDate, rem.dueTime || rem.time, rem.type].filter(Boolean).join(' • ') || 'Confirmed reminder'}
                     </span>
                   </div>
-                </div>
+                </button>
               ))
             )}
           </div>
         </div>
       </div>
 
-      {/* WIDGET 7: Medical Timeline Stream Preview */}
+      {/* WIDGET 7: Recent Health History */}
       <div className="virexa-card timeline-preview-card">
         <div className="widget-header flex-between">
           <div className="widget-title">
-            <History size={18} className="text-cyan" />
-            <h3>Medical Timeline Stream</h3>
+            <History size={19} className="text-sage" aria-hidden="true" />
+            <h3>Recent Health History</h3>
           </div>
           <button 
+            type="button"
             onClick={() => navigate('/timeline')} 
             className="btn-link-action"
           >
-            <span>View Complete Timeline</span>
-            <ArrowRight size={14} />
+            <span>View Full History</span>
+            <ArrowRight size={15} />
           </button>
         </div>
 
         {recentTimeline.length === 0 ? (
           <div className="widget-empty-state py-4">
             <History size={32} className="text-muted mb-1" />
-            <p>No medical events recorded yet. Upload a report to build your timeline.</p>
+            <p>No medical events recorded yet. Upload a report to build your health history.</p>
           </div>
         ) : (
           <div className="preview-events-grid">
@@ -577,62 +616,141 @@ export default function Dashboard() {
           align-items: center;
           gap: 10px;
           padding: 12px 18px;
-          background: rgba(2, 132, 199, 0.12);
-          border: 1px solid rgba(6, 182, 212, 0.4);
-          color: #38bdf8;
-          font-size: 0.875rem;
+          background: var(--peach-pale);
+          border: 1px solid var(--peach);
+          color: var(--primary-hover);
+          font-size: 0.9rem;
           font-weight: 600;
         }
 
-        .dashboard-header-card {
-          padding: 24px;
+        .dashboard-hero-card {
+          padding: 28px;
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 20px;
+          background: var(--cream);
+          border-color: var(--border-light);
         }
 
-        .user-welcome-box {
+        .hero-text-col {
           display: flex;
-          align-items: center;
-          gap: 16px;
+          flex-direction: column;
+          gap: 6px;
         }
 
-        .welcome-avatar-icon {
-          width: 52px;
-          height: 52px;
-          border-radius: 50%;
-          background: rgba(2, 132, 199, 0.15);
-          border: 1px solid rgba(6, 182, 212, 0.4);
-          display: flex;
-          align-items: center;
-          justify-content: center;
+        .hero-greeting {
+          font-size: 1.05rem;
+          font-weight: 700;
+          color: var(--primary-hover);
+        }
+
+        .hero-text-col h2 {
+          font-size: 1.65rem;
+          font-weight: 700;
+          color: var(--text-primary);
+          letter-spacing: -0.02em;
+        }
+
+        .hero-text-col p {
+          font-size: 0.98rem;
+          color: var(--text-secondary);
         }
 
         .cta-button-group {
           display: flex;
           align-items: center;
           gap: 12px;
+          flex-wrap: wrap;
         }
 
-        .cta-btn {
-          padding: 10px 18px;
-        }
-
-        .cta-btn-ai {
-          padding: 10px 18px;
-          background: rgba(2, 132, 199, 0.15);
-          border-color: rgba(6, 182, 212, 0.4);
-          color: #38bdf8;
-        }
-        .cta-btn-ai:hover {
-          background: rgba(2, 132, 199, 0.25);
-        }
-
-        .stats-grid {
+        .feature-cards-grid {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
+          grid-template-columns: repeat(3, 1fr);
           gap: 16px;
+        }
+
+        .feature-hub-card {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          padding: 18px 20px;
+          text-align: left;
+          cursor: pointer;
+          width: 100%;
+          border: 1px solid var(--border-light);
+          transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+        }
+
+        .feature-hub-card:hover {
+          transform: translateY(-2px);
+          box-shadow: var(--shadow-md);
+          border-color: var(--peach);
+        }
+
+        .feature-icon-wrap {
+          width: 48px;
+          height: 48px;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .tone-bg-peach {
+          background: var(--peach-pale);
+          color: var(--primary);
+        }
+
+        .tone-bg-mint {
+          background: var(--mint);
+          color: var(--muted-green);
+        }
+
+        .tone-bg-yellow {
+          background: var(--warm-yellow);
+          color: #634609;
+        }
+
+        .tone-bg-lavender {
+          background: var(--lavender);
+          color: #544169;
+        }
+
+        .tone-bg-cream {
+          background: var(--cream);
+          color: var(--primary-hover);
+          border: 1px solid var(--border-light);
+        }
+
+        .feature-card-copy {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .feature-card-copy h3 {
+          font-size: 1rem;
+          font-weight: 700;
+          color: var(--text-primary);
+          margin-bottom: 3px;
+        }
+
+        .feature-card-copy p {
+          font-size: 0.86rem;
+          color: var(--text-secondary);
+          line-height: 1.4;
+        }
+
+        .feature-card-arrow {
+          color: var(--text-muted);
+          display: flex;
+          align-items: center;
+          flex-shrink: 0;
+        }
+
+        .feature-hub-card:hover .feature-card-arrow {
+          color: var(--primary);
         }
 
         .dashboard-widgets-grid {
@@ -645,7 +763,7 @@ export default function Dashboard() {
           display: flex;
           flex-direction: column;
           gap: 16px;
-          padding: 20px;
+          padding: 22px;
         }
 
         .widget-header {
@@ -654,6 +772,7 @@ export default function Dashboard() {
           justify-content: space-between;
           padding-bottom: 12px;
           border-bottom: 1px solid var(--border-light);
+          gap: 10px;
         }
 
         .widget-title {
@@ -663,8 +782,9 @@ export default function Dashboard() {
         }
 
         .widget-title h3 {
-          font-size: 0.95rem;
+          font-size: 1.02rem;
           font-weight: 700;
+          color: var(--text-primary);
         }
 
         .widget-body {
@@ -681,92 +801,109 @@ export default function Dashboard() {
           gap: 8px;
           padding: 24px 12px;
           text-align: center;
-          color: var(--text-muted);
-          font-size: 0.825rem;
+          color: var(--text-secondary);
+          font-size: 0.9rem;
         }
 
         .medicine-item-box {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 10px 12px;
-          background: rgba(255, 255, 255, 0.02);
-          border: 1px solid rgba(255, 255, 255, 0.05);
-          border-radius: var(--radius-sm);
+          gap: 10px;
+          padding: 12px 14px;
+          background: var(--cream);
+          border: 1px solid var(--border-light);
+          border-radius: var(--radius-md);
         }
 
         .med-info {
           display: flex;
           flex-direction: column;
+          gap: 2px;
         }
 
         .med-name {
-          font-size: 0.875rem;
+          font-size: 0.92rem;
           font-weight: 700;
           color: var(--text-primary);
         }
 
         .med-dosage {
-          font-size: 0.775rem;
-          color: var(--text-muted);
+          font-size: 0.82rem;
+          color: var(--text-secondary);
+        }
+
+        .med-missing-note {
+          font-size: 0.8rem;
+          color: #634609;
+          background: var(--warm-yellow);
+          padding: 3px 8px;
+          border-radius: var(--radius-sm);
+          margin-top: 4px;
+          align-self: flex-start;
         }
 
         .refill-tag {
-          font-size: 0.725rem;
-          color: #fbbf24;
-          background: rgba(245, 158, 11, 0.1);
-          padding: 3px 8px;
-          border-radius: 4px;
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: var(--primary-hover);
+          background: var(--peach-pale);
+          padding: 4px 10px;
+          border-radius: var(--radius-sm);
+          white-space: nowrap;
         }
 
         .followup-box {
           display: flex;
           align-items: center;
           gap: 16px;
-          padding: 12px;
-          background: rgba(255, 255, 255, 0.02);
-          border-radius: var(--radius-sm);
+          padding: 14px;
+          background: var(--cream);
+          border: 1px solid var(--border-light);
+          border-radius: var(--radius-md);
         }
 
         .date-highlight-badge {
-          width: 54px;
-          height: 54px;
-          border-radius: var(--radius-sm);
-          background: rgba(139, 92, 246, 0.2);
-          border: 1px solid rgba(139, 92, 246, 0.4);
+          width: 56px;
+          height: 56px;
+          border-radius: var(--radius-md);
+          background: var(--lavender);
+          border: 1px solid #D3C5E2;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
+          flex-shrink: 0;
         }
 
         .month-name {
-          font-size: 0.675rem;
+          font-size: 0.7rem;
           font-weight: 700;
-          color: #c4b5fd;
+          color: #544169;
         }
 
         .day-number {
-          font-size: 1.2rem;
+          font-size: 1.25rem;
           font-weight: 800;
-          color: #ffffff;
+          color: var(--text-primary);
           line-height: 1;
         }
 
         .followup-details h4 {
-          font-size: 0.9rem;
+          font-size: 0.96rem;
           font-weight: 700;
           color: var(--text-primary);
         }
 
         .doc-line {
-          font-size: 0.8rem;
-          color: #38bdf8;
+          font-size: 0.85rem;
+          font-weight: 600;
+          color: var(--primary-hover);
         }
 
         .facility-line {
-          font-size: 0.75rem;
-          color: var(--text-muted);
+          font-size: 0.82rem;
+          color: var(--text-secondary);
         }
 
         .consultation-preview-box {
@@ -776,47 +913,96 @@ export default function Dashboard() {
         }
 
         .doc-header h4 {
-          font-size: 0.9rem;
+          font-size: 0.96rem;
           font-weight: 700;
+          color: var(--text-primary);
         }
 
         .specialty-sub {
-          font-size: 0.75rem;
-          color: var(--text-muted);
+          font-size: 0.82rem;
+          color: var(--text-secondary);
         }
 
         .diagnosis-pill {
           display: inline-block;
-          font-size: 0.775rem;
-          color: #2dd4bf;
-          background: rgba(13, 148, 136, 0.15);
-          padding: 4px 8px;
-          border-radius: 4px;
+          font-size: 0.82rem;
+          font-weight: 600;
+          color: #2E4B33;
+          background: var(--mint);
+          padding: 4px 10px;
+          border-radius: var(--radius-sm);
           align-self: flex-start;
         }
 
         .notes-text {
-          font-size: 0.825rem;
-          color: var(--text-muted);
+          font-size: 0.88rem;
+          color: var(--text-secondary);
           font-style: italic;
+          line-height: 1.5;
+        }
+
+        .dash-reminder-error {
+          font-size: 0.84rem;
+          color: #94342B;
+          background: #FDECEA;
+          border: 1px solid #F3BBB5;
+          padding: 8px 12px;
+          border-radius: var(--radius-sm);
+        }
+
+        .dash-add-reminder-form {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          padding: 14px;
+          background: var(--cream);
+          border-radius: var(--radius-md);
+          border: 1px solid var(--border-light);
+        }
+
+        .dash-form-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr 1fr;
+          gap: 8px;
+        }
+
+        .dash-form-input {
+          background: var(--white);
+          border: 1.5px solid var(--border-light);
+          border-radius: var(--radius-sm);
+          padding: 8px 10px;
+          color: var(--text-primary);
+          font-size: 0.86rem;
+          min-height: 40px;
+        }
+
+        .dash-form-input:focus {
+          outline: none;
+          border-color: var(--primary);
         }
 
         .reminder-item {
           display: flex;
           align-items: center;
           gap: 12px;
-          padding: 10px 12px;
-          background: rgba(255, 255, 255, 0.02);
-          border-radius: var(--radius-sm);
+          padding: 12px 14px;
+          background: var(--cream);
+          border: 1px solid var(--border-light);
+          border-radius: var(--radius-md);
           cursor: pointer;
+          width: 100%;
+          text-align: left;
+          min-height: 48px;
           transition: all var(--transition-fast);
         }
         .reminder-item:hover {
-          background: rgba(255, 255, 255, 0.05);
+          background: var(--peach-pale);
+          border-color: var(--peach);
         }
 
         .reminder-item.completed {
-          opacity: 0.6;
+          opacity: 0.7;
+          background: var(--mint);
         }
         .reminder-item.completed .rem-title {
           text-decoration: line-through;
@@ -828,35 +1014,38 @@ export default function Dashboard() {
         }
 
         .rem-title {
-          font-size: 0.85rem;
+          font-size: 0.9rem;
           font-weight: 600;
+          color: var(--text-primary);
         }
 
         .rem-time {
-          font-size: 0.725rem;
-          color: var(--text-muted);
+          font-size: 0.8rem;
+          color: var(--text-secondary);
         }
 
         .timeline-preview-card {
-          padding: 20px;
+          padding: 22px;
           display: flex;
           flex-direction: column;
           gap: 16px;
         }
 
         .btn-link-action {
-          display: flex;
+          display: inline-flex;
           align-items: center;
           gap: 6px;
           background: transparent;
           border: none;
-          color: #38bdf8;
-          font-size: 0.825rem;
+          color: var(--primary-hover);
+          font-size: 0.88rem;
           font-weight: 600;
           cursor: pointer;
+          min-height: 36px;
         }
         .btn-link-action:hover {
-          color: #7dd3fc;
+          color: var(--primary);
+          text-decoration: underline;
         }
 
         .preview-events-grid {
@@ -869,30 +1058,31 @@ export default function Dashboard() {
           display: flex;
           flex-direction: column;
           gap: 6px;
-          padding: 12px;
-          background: rgba(0, 0, 0, 0.25);
+          padding: 14px;
+          background: var(--cream);
           border: 1px solid var(--border-light);
-          border-radius: var(--radius-sm);
+          border-radius: var(--radius-md);
         }
 
         .event-date-small {
-          font-size: 0.725rem;
-          color: var(--text-muted);
+          font-size: 0.78rem;
+          color: var(--text-secondary);
         }
 
         .event-title-small {
-          font-size: 0.85rem;
+          font-size: 0.92rem;
           font-weight: 700;
           color: var(--text-primary);
         }
 
         .event-cat-tag {
-          font-size: 0.7rem;
-          color: #2dd4bf;
+          font-size: 0.76rem;
+          font-weight: 600;
+          color: var(--muted-green);
         }
 
         @media (max-width: 1024px) {
-          .stats-grid {
+          .feature-cards-grid {
             grid-template-columns: repeat(2, 1fr);
           }
           .dashboard-widgets-grid {
@@ -901,17 +1091,20 @@ export default function Dashboard() {
           .preview-events-grid {
             grid-template-columns: repeat(2, 1fr);
           }
-          .dashboard-header-card {
+          .dashboard-hero-card {
             flex-direction: column;
             align-items: flex-start;
           }
         }
 
         @media (max-width: 640px) {
-          .stats-grid {
+          .feature-cards-grid {
             grid-template-columns: 1fr;
           }
           .preview-events-grid {
+            grid-template-columns: 1fr;
+          }
+          .dash-form-grid {
             grid-template-columns: 1fr;
           }
         }

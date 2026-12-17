@@ -11,6 +11,7 @@ import UploadRecords from './pages/UploadRecords';
 import Timeline from './pages/Timeline';
 import AskHealthPilot from './pages/AskHealthPilot';
 import Profile from './pages/Profile';
+import Consultations from './pages/Consultations';
 
 /**
  * Main Layout Shell featuring persistent Sidebar and Navbar with Outlet for page rendering.
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/upload" element={<UploadRecords />} />
             <Route path="/timeline" element={<Timeline />} />
+            <Route path="/consultations" element={<Consultations />} />
             <Route path="/ask-healthpilot" element={<AskHealthPilot />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -8,11 +8,16 @@ import {
   BookOpen,
   FileText,
   ExternalLink,
-  Info
+  Info,
+  Volume2,
+  Square
 } from 'lucide-react';
+import { isSpeechSynthesisSupported, speakText, stopSpeaking } from '../../utils/speech';
 
 export default function FoodGuidanceCard({ guidance }) {
   const [expanded, setExpanded] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const canSpeak = isSpeechSynthesisSupported();
 
   if (!guidance) return null;
 
@@ -42,12 +47,33 @@ export default function FoodGuidanceCard({ guidance }) {
 
   return (
     <div className="food-guidance-card">
-      <div className="fg-top-row">
-        <span className={`fg-verdict-badge ${verdictConfig.className}`}>
-          <VerdictIcon size={14} />
-          <span>{verdictConfig.label}</span>
-        </span>
-        {guidance.foodItem && <span className="fg-food-chip">{guidance.foodItem}</span>}
+      <div className="fg-top-row" style={{ justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span className={`fg-verdict-badge ${verdictConfig.className}`}>
+            <VerdictIcon size={14} aria-hidden="true" />
+            <span>{verdictConfig.label}</span>
+          </span>
+          {guidance.foodItem && <span className="fg-food-chip">{guidance.foodItem}</span>}
+        </div>
+        {canSpeak && (
+          <button
+            type="button"
+            onClick={() => {
+              if (speaking) {
+                stopSpeaking();
+                setSpeaking(false);
+              } else {
+                setSpeaking(true);
+                speakText(`${verdictConfig.label}. ${guidance.shortAnswer}`, { onEnd: () => setSpeaking(false) });
+              }
+            }}
+            className="listen-btn"
+            aria-label={speaking ? 'Stop reading food guidance aloud' : 'Listen to food guidance'}
+          >
+            {speaking ? <Square size={12} /> : <Volume2 size={13} />}
+            <span>{speaking ? 'Stop' : 'Listen'}</span>
+          </button>
+        )}
       </div>
 
       <p className="fg-short-answer">{guidance.shortAnswer}</p>
@@ -182,204 +208,6 @@ export default function FoodGuidanceCard({ guidance }) {
           )}
         </div>
       )}
-
-      <style>{`
-        .food-guidance-card {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-          padding: 14px 16px;
-          background: rgba(13, 23, 38, 0.95);
-          border: 1px solid var(--border-light);
-          border-radius: var(--radius-md);
-          border-top-left-radius: 2px;
-        }
-
-        .fg-top-row {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
-
-        .fg-verdict-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 4px 10px;
-          border-radius: var(--radius-full);
-          font-size: 0.75rem;
-          font-weight: 800;
-          letter-spacing: 0.04em;
-        }
-
-        .fg-badge-yes {
-          background: rgba(16, 185, 129, 0.18);
-          color: #34d399;
-          border: 1px solid rgba(16, 185, 129, 0.4);
-        }
-
-        .fg-badge-no {
-          background: rgba(239, 68, 68, 0.18);
-          color: #f87171;
-          border: 1px solid rgba(239, 68, 68, 0.4);
-        }
-
-        .fg-badge-review {
-          background: rgba(245, 158, 11, 0.18);
-          color: #fbbf24;
-          border: 1px solid rgba(245, 158, 11, 0.4);
-        }
-
-        .fg-food-chip {
-          font-size: 0.75rem;
-          padding: 2px 9px;
-          border-radius: var(--radius-full);
-          background: rgba(56, 189, 248, 0.12);
-          color: #7dd3fc;
-          text-transform: capitalize;
-        }
-
-        .fg-short-answer {
-          font-size: 0.9rem;
-          color: var(--text-primary);
-          line-height: 1.5;
-        }
-
-        .fg-notice-banner {
-          display: flex;
-          align-items: center;
-          gap: 7px;
-          padding: 7px 10px;
-          border-radius: 6px;
-          background: rgba(2, 132, 199, 0.1);
-          border: 1px solid rgba(56, 189, 248, 0.25);
-          color: #7dd3fc;
-          font-size: 0.775rem;
-        }
-
-        .fg-warnings-list {
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-        }
-
-        .fg-warning-line {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 0.775rem;
-          color: #fbbf24;
-          background: rgba(245, 158, 11, 0.08);
-          padding: 6px 9px;
-          border-radius: 6px;
-        }
-
-        .fg-suggestions-row {
-          display: flex;
-          flex-direction: column;
-          gap: 5px;
-        }
-
-        .fg-sub-label {
-          font-size: 0.725rem;
-          color: var(--text-muted);
-          font-weight: 600;
-        }
-
-        .fg-pills-wrap {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
-        }
-
-        .fg-pill-good {
-          font-size: 0.75rem;
-          padding: 3px 9px;
-          border-radius: var(--radius-full);
-          background: rgba(16, 185, 129, 0.12);
-          color: #6ee7b7;
-          border: 1px solid rgba(16, 185, 129, 0.25);
-        }
-
-        .fg-pill-caution {
-          font-size: 0.75rem;
-          padding: 3px 9px;
-          border-radius: var(--radius-full);
-          background: rgba(245, 158, 11, 0.12);
-          color: #fcd34d;
-          border: 1px solid rgba(245, 158, 11, 0.25);
-        }
-
-        .fg-why-btn {
-          align-self: flex-start;
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          background: rgba(2, 132, 199, 0.12);
-          border: 1px solid rgba(6, 182, 212, 0.35);
-          border-radius: var(--radius-full);
-          color: #38bdf8;
-          padding: 4px 12px;
-          font-size: 0.75rem;
-          font-weight: 600;
-          cursor: pointer;
-        }
-        .fg-why-btn:hover {
-          background: rgba(2, 132, 199, 0.22);
-        }
-
-        .fg-why-drawer {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-          padding: 10px 12px;
-          background: rgba(0, 0, 0, 0.28);
-          border: 1px solid var(--border-light);
-          border-radius: var(--radius-sm);
-          font-size: 0.78rem;
-        }
-
-        .fg-why-block {
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-        }
-
-        .fg-why-heading {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          color: var(--text-primary);
-        }
-
-        .fg-why-text {
-          color: var(--text-secondary);
-          line-height: 1.45;
-        }
-
-        .fg-list {
-          margin: 0;
-          padding-left: 18px;
-          color: var(--text-secondary);
-          display: flex;
-          flex-direction: column;
-          gap: 3px;
-        }
-
-        .fg-source-link {
-          display: inline-flex;
-          align-items: center;
-          gap: 3px;
-          color: #38bdf8;
-          text-decoration: none;
-        }
-
-        .fg-muted {
-          color: var(--text-muted);
-          font-style: italic;
-        }
-      `}</style>
     </div>
   );
 }

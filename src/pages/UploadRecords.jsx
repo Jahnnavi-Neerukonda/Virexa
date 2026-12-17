@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { executeUploadWorkflowStage1, executeUploadWorkflowStage2 } from '../ai';
 import { dataService } from '../services/dataService';
+import { deleteMedicalRecord } from '../services/firestoreService';
+import { deleteFileFromStorage, triggerDurableReconciliation } from '../services/storageService';
 import { validateUploadFile } from '../utils/validators';
 import RecordCard from '../components/ui/RecordCard';
 import ExtractionReviewModal from '../components/ui/ExtractionReviewModal';
@@ -42,6 +44,10 @@ export default function UploadRecords() {
       if (currentUser?.uid) {
         setLoadingRecords(true);
         const isDemo = isDemoMode || currentUser?.isDemo || currentUser?.uid?.startsWith('demo');
+        if (!isDemo) {
+          // Run server-managed durable reconciliation in background for expired pending_uploads / deleting tombstones
+          triggerDurableReconciliation();
+        }
         const res = await dataService.getMedicalRecords(currentUser.uid, isDemo);
         if (res.success && res.data) {
           setUserRecords(res.data);
@@ -143,7 +149,8 @@ export default function UploadRecords() {
         facility: finalConfirmedData.facilityName || '',
         fileSize: finalConfirmedData.fileSize,
         fileType: finalConfirmedData.fileType,
-        downloadUrl: storageResult?.downloadURL || finalConfirmedData.fileUrl || '#',
+        downloadUrl: storageResult?.downloadURL || finalConfirmedData.fileUrl || '',
+        storageProvider: storageResult?.storageProvider || finalConfirmedData.storageProvider || '',
         storagePath: storageResult?.storagePath || finalConfirmedData.storagePath || '',
         tags: finalConfirmedData.tags || [finalConfirmedData.category, 'Confirmed'],
         aiSummary: finalConfirmedData.summary,
@@ -173,11 +180,47 @@ export default function UploadRecords() {
     }
   };
 
-  const handleCancelReview = () => {
+  const handleCancelReview = async () => {
+    if (storageResult?.storagePath || storageResult?.recordId) {
+      await deleteFileFromStorage(storageResult.storagePath || '', storageResult.recordId || '');
+    }
     setExtractedJSON(null);
     setStorageResult(null);
     setFile(null);
     setStage('idle');
+  };
+
+  const handleDeleteSavedRecord = async (record) => {
+    if (isDemoMode || !currentUser?.uid || !record?.id) return;
+    const isPrivateB2 =
+      record.storageProvider === 'b2' ||
+      record.storageProvider === 'r2' ||
+      /^users\/[^/]+\/medical-records\//.test(record.storagePath || '');
+
+    const confirmed = window.confirm(
+      `Delete "${record.title}"? This removes the Firestore record, linked timeline entries${isPrivateB2 ? ', and its private B2 document' : ''}.`
+    );
+    if (!confirmed) return;
+
+    setErrorBanner(null);
+    if (isPrivateB2) {
+      // Server-side durable deletion writes deleting tombstone, cleans linked records, & deletes B2 object
+      const delRes = await deleteFileFromStorage(record.storagePath || '', record.id);
+      if (!delRes.success) {
+        setErrorBanner(delRes.error || 'Failed to delete private document.');
+        return;
+      }
+      if (delRes.queuedForRetry) {
+        setErrorBanner('Record hidden from view; background cleanup retry is queued.');
+      }
+    } else {
+      const fsDel = await deleteMedicalRecord(record.id);
+      if (!fsDel.success) {
+        setErrorBanner(fsDel.error || 'Failed to delete medical record metadata.');
+        return;
+      }
+    }
+    setUserRecords(prev => prev.filter(r => r.id !== record.id));
   };
 
   const filteredRecords = userRecords.filter(rec => {
@@ -193,8 +236,11 @@ export default function UploadRecords() {
   return (
     <div className="upload-page page-body">
       <div className="page-header-box">
-        <h2>Medical Document & Prescription Ingestion</h2>
-        <p>Upload Medical Reports or Prescriptions: Storage Upload → AI Extraction → User Confirmation → Firestore & Timeline Update.</p>
+        <h2>Medical Document &amp; Prescription Ingestion</h2>
+        <p>Upload Medical Reports or Prescriptions: Private B2 Upload → Gemini 4 Hydrogen Extraction → User Confirmation → Firestore &amp; Timeline Update.</p>
+        <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 4 }}>
+          Free-tier AI notice: Use synthetic or de-identified medical documents while operating on unpaid Gemini API tiers (not HIPAA-covered).
+        </p>
       </div>
 
       <div className="upload-grid">
@@ -203,10 +249,10 @@ export default function UploadRecords() {
           <h3>Upload Report or Prescription</h3>
 
           {isDemoMode && (
-            <div className="error-banner" style={{ background: 'rgba(2, 132, 199, 0.12)', borderColor: 'rgba(56, 189, 248, 0.35)', color: '#7dd3fc' }}>
-              <AlertTriangle size={18} className="text-cyan" />
+            <div className="fg-notice-banner" role="status">
+              <AlertTriangle size={18} className="text-amber" aria-hidden="true" />
               <span>
-                <strong>Demo Mode Active:</strong> You can browse and filter the sample medical records on the right. Live file upload and Gemini extraction require signing in with Google.
+                <strong>Demo Workspace:</strong> Browse sample reports and prescriptions on the right. Sign in with Google to upload your own documents.
               </span>
             </div>
           )}
@@ -333,7 +379,11 @@ export default function UploadRecords() {
                 </div>
               ) : (
                 filteredRecords.map((record) => (
-                  <RecordCard key={record.id} record={record} />
+                  <RecordCard
+                    key={record.id}
+                    record={record}
+                    onDeleteRecord={isDemoMode ? undefined : handleDeleteSavedRecord}
+                  />
                 ))
               )}
             </div>
@@ -368,53 +418,29 @@ export default function UploadRecords() {
         .upload-card-box {
           display: flex;
           flex-direction: column;
-          gap: 20px;
-        }
-
-        .error-banner {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          padding: 12px 16px;
-          background: rgba(239, 68, 68, 0.12);
-          border: 1px solid rgba(239, 68, 68, 0.35);
-          border-radius: var(--radius-sm);
-          color: #fca5a5;
-          font-size: 0.85rem;
-        }
-
-        .success-banner {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          padding: 12px 16px;
-          background: rgba(16, 185, 129, 0.12);
-          border: 1px solid rgba(16, 185, 129, 0.3);
-          border-radius: var(--radius-sm);
-          color: #34d399;
-          font-size: 0.875rem;
+          gap: 18px;
         }
 
         .memory-badge-text {
           display: block;
-          font-size: 0.775rem;
-          color: #2dd4bf;
+          font-size: 0.84rem;
+          color: #35543A;
           margin-top: 2px;
         }
 
         .dropzone {
-          border: 2px dashed var(--border-light);
+          border: 2px dashed #D6C6B8;
           border-radius: var(--radius-md);
-          padding: 40px 20px;
+          padding: 36px 20px;
           text-align: center;
-          background: rgba(255, 255, 255, 0.02);
-          transition: all var(--transition-fast);
+          background: var(--cream);
+          transition: border-color var(--transition-fast), background-color var(--transition-fast);
           cursor: pointer;
         }
 
         .dropzone:hover, .dropzone.drag-active {
-          border-color: #38bdf8;
-          background: rgba(2, 132, 199, 0.08);
+          border-color: var(--primary);
+          background: var(--peach-pale);
         }
 
         .file-input-hidden {
@@ -432,8 +458,9 @@ export default function UploadRecords() {
         .upload-icon-circle {
           width: 56px;
           height: 56px;
-          border-radius: 50%;
-          background: rgba(2, 132, 199, 0.15);
+          border-radius: 14px;
+          background: var(--white);
+          border: 1px solid var(--peach);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -447,8 +474,8 @@ export default function UploadRecords() {
         }
 
         .dropzone-subtitle {
-          font-size: 0.8rem;
-          color: var(--text-muted);
+          font-size: 0.86rem;
+          color: var(--text-secondary);
         }
 
         .pipeline-running-box {
@@ -466,27 +493,27 @@ export default function UploadRecords() {
         }
 
         .status-title {
-          font-size: 0.95rem;
+          font-size: 0.98rem;
           font-weight: 700;
-          color: #38bdf8;
+          color: var(--primary-hover);
         }
 
         .status-sub {
-          font-size: 0.775rem;
-          color: var(--text-muted);
+          font-size: 0.84rem;
+          color: var(--text-secondary);
         }
 
         .progress-track {
-          width: 80%;
-          height: 6px;
-          background: rgba(255, 255, 255, 0.1);
+          width: 82%;
+          height: 8px;
+          background: var(--border-light);
           border-radius: var(--radius-full);
           overflow: hidden;
         }
 
         .progress-fill {
           height: 100%;
-          background: linear-gradient(90deg, #0284c7, #0d9488);
+          background: var(--primary);
           transition: width 0.3s ease;
         }
 
@@ -504,20 +531,20 @@ export default function UploadRecords() {
           align-items: center;
           text-align: center;
           gap: 6px;
-          font-size: 0.725rem;
-          color: var(--text-muted);
+          font-size: 0.8rem;
+          color: var(--text-secondary);
         }
 
         .pipe-step.active {
-          color: #38bdf8;
+          color: var(--primary-hover);
           font-weight: 700;
         }
 
         .pipe-icon {
-          width: 24px;
-          height: 24px;
+          width: 28px;
+          height: 28px;
           border-radius: 50%;
-          background: rgba(255, 255, 255, 0.05);
+          background: var(--cream);
           border: 1px solid var(--border-light);
           display: flex;
           align-items: center;
@@ -526,9 +553,9 @@ export default function UploadRecords() {
         }
 
         .pipe-step.active .pipe-icon {
-          background: rgba(2, 132, 199, 0.25);
-          border-color: #38bdf8;
-          color: #38bdf8;
+          background: var(--peach-pale);
+          border-color: var(--primary);
+          color: var(--primary-hover);
         }
 
         .right-library-column {
@@ -562,26 +589,27 @@ export default function UploadRecords() {
         }
 
         .mini-tab-btn {
-          padding: 4px 10px;
-          border-radius: var(--radius-full);
+          min-height: 36px;
+          padding: 5px 12px;
+          border-radius: 8px;
           border: 1px solid var(--border-light);
-          background: rgba(255, 255, 255, 0.03);
-          color: var(--text-muted);
-          font-size: 0.725rem;
+          background: var(--cream);
+          color: var(--text-secondary);
+          font-size: 0.82rem;
           font-weight: 600;
           cursor: pointer;
         }
         .mini-tab-btn.active {
-          background: rgba(2, 132, 199, 0.2);
-          border-color: #38bdf8;
-          color: #38bdf8;
+          background: var(--primary);
+          border-color: var(--primary-hover);
+          color: var(--white);
         }
 
         .history-list {
           display: flex;
           flex-direction: column;
           gap: 14px;
-          max-height: 540px;
+          max-height: 580px;
           overflow-y: auto;
         }
 

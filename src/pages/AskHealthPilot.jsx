@@ -18,8 +18,15 @@ import {
   FolderPlus,
   FileText,
   Bell,
-  CheckCircle2
+  CheckCircle2,
+  Mic,
+  MicOff
 } from 'lucide-react';
+import {
+  SUPPORTED_SPEECH_LANGUAGES,
+  isSpeechRecognitionSupported,
+  startSpeechRecognition
+} from '../utils/speech';
 
 export default function AskHealthPilot() {
   const { currentUser, userProfile, isDemoMode } = useAuth();
@@ -49,6 +56,11 @@ export default function AskHealthPilot() {
   const [hasRecords, setHasRecords] = useState(false);
   const sessionIdRef = useRef(`session_${Date.now()}`);
   const messagesEndRef = useRef(null);
+  const recognitionRef = useRef(null);
+  const [speechLang, setSpeechLang] = useState('en-US');
+  const [isListening, setIsListening] = useState(false);
+  const [speechNotice, setSpeechNotice] = useState('');
+  const canUseVoiceInput = isSpeechRecognitionSupported();
 
   useEffect(() => {
     async function loadContext() {
@@ -69,8 +81,15 @@ export default function AskHealthPilot() {
             setSelectedRecordKey(String(idx));
           }
         }
+
+        if (location.state?.initialPrompt) {
+          setInput(location.state.initialPrompt);
+        }
       } else {
         setHasRecords(false);
+        if (location.state?.initialPrompt) {
+          setInput(location.state.initialPrompt);
+        }
       }
     }
     loadContext();
@@ -109,6 +128,7 @@ export default function AskHealthPilot() {
         context,
         reasoning,
         foodGuidance,
+        medicationReview,
         comparisonResult,
         comparedRecords,
         reminderProposal,
@@ -136,6 +156,7 @@ export default function AskHealthPilot() {
         sender: 'ai',
         text: reasoning.answer,
         foodGuidance: foodGuidance || null,
+        medicationReview: medicationReview || null,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         historyUsed: citationLabels,
         doctorAdviceUsed: !reasoning.refusedUnsafeRecommendation && (context.doctorAdvice?.length > 0),
@@ -196,11 +217,44 @@ export default function AskHealthPilot() {
     }
   };
 
+  const handleToggleVoiceInput = () => {
+    setSpeechNotice('');
+    if (isListening) {
+      try {
+        recognitionRef.current?.stop?.();
+      } catch {
+        // ignore
+      }
+      setIsListening(false);
+      return;
+    }
+
+    const baseInput = input.trim();
+    const rec = startSpeechRecognition({
+      lang: speechLang,
+      continuous: false,
+      onTranscript: (liveText) => {
+        setInput(baseInput ? `${baseInput} ${liveText}` : liveText);
+      },
+      onError: (msg) => {
+        setSpeechNotice(msg);
+        setIsListening(false);
+      },
+      onEnd: () => {
+        setIsListening(false);
+      }
+    });
+    if (rec) {
+      recognitionRef.current = rec;
+      setIsListening(true);
+    }
+  };
+
   const quickPrompts = [
     "Are there any dietary restrictions in my reports?",
     "Can I eat mango based on my records?",
+    "Check my medicines for duplicates or conflicts",
     "Explain my latest lab report in simple language",
-    "What medicines are in my prescription records?",
     "Compare my two latest medical reports"
   ];
 
@@ -209,17 +263,17 @@ export default function AskHealthPilot() {
       {/* Header */}
       <div className="page-header-box flex-between">
         <div>
-          <h2>Ask HealthPilot — Report & Prescription Assistant</h2>
-          <p>Grounded Q&A over your uploaded medical reports, terminology, and documented prescriptions.</p>
+          <h2>HealthPilot Companion</h2>
+          <p>Ask simple questions about your reports, medicines, and everyday food choices in plain language.</p>
         </div>
 
         {/* Context Status Indicator */}
         <div className="rag-status-card">
-          <Database size={16} className="text-teal" />
+          <Database size={17} className="text-sage" aria-hidden="true" />
           <div className="rag-text">
-            <span className="rag-title">{isDemoMode ? 'Demo Context Active' : 'Firestore Context Active'}</span>
+            <span className="rag-title">{isDemoMode ? 'Sample Health Info Active' : 'My Saved Health Info Active'}</span>
             <span className="rag-sub">
-              {patientContext?.medicines?.length || 0} Meds | {patientContext?.diseases?.length || 0} Conditions | {patientContext?.reports?.length || 0} Reports
+              {patientContext?.medicines?.length || 0} Medicines • {patientContext?.diseases?.length || 0} Conditions • {patientContext?.reports?.length || 0} Records
             </span>
           </div>
         </div>
@@ -229,24 +283,24 @@ export default function AskHealthPilot() {
       {!hasRecords && !isDemoMode && (
         <div className="zero-records-banner virexa-card flex-between">
           <div className="zero-banner-text">
-            <FolderPlus size={20} className="text-cyan" />
+            <FolderPlus size={20} className="text-coral" aria-hidden="true" />
             <div>
-              <strong>Upload a medical report or prescription first for document-grounded explanations.</strong>
+              <strong>Upload a medical report or prescription first to get answers based on your own records.</strong>
               <p>Without uploaded documents, HealthPilot can only explain general medical terms.</p>
             </div>
           </div>
-          <button onClick={() => navigate('/upload')} className="btn btn-primary btn-sm">
-            <UploadCloud size={14} /> Upload First Record
+          <button type="button" onClick={() => navigate('/upload')} className="btn btn-primary btn-sm">
+            <UploadCloud size={15} /> Upload First Record
           </button>
         </div>
       )}
 
       {/* Safety Protocol Banner */}
       <div className="safety-protocol-banner">
-        <ShieldAlert size={18} className="text-amber" />
+        <ShieldAlert size={18} style={{ flexShrink: 0 }} aria-hidden="true" />
         <span>
-          <strong>Clinical Safety Boundaries:</strong> Document-Grounded Q&amp;A &amp; Condition-Aware Food Guidance (No Meal Plans or Diet Prescriptions) • Never Diagnoses or Alters Medications.
-          {isDemoMode ? ' • Demo Mode: browsing local sample records (sign in with Google for live Gemini AI).' : ''}
+          <strong>Here to help you understand, not to replace your doctor:</strong> Answers come from your saved records and trusted medical references — never diagnoses or medicine changes.
+          {isDemoMode ? ' Viewing sample records in Demo Mode.' : ''}
         </span>
       </div>
 
@@ -273,7 +327,7 @@ export default function AskHealthPilot() {
             </select>
           </div>
 
-          <div className="messages-scroll-area">
+          <div className="messages-scroll-area" role="log" aria-live="polite" aria-label="HealthPilot conversation">
             {messages.map((msg) => (
               <ChatBubble key={msg.id} message={msg} />
             ))}
@@ -295,9 +349,9 @@ export default function AskHealthPilot() {
             )}
 
             {pendingReminder && (
-              <form onSubmit={handleConfirmChatReminder} className="virexa-card" style={{ padding: '14px', border: '1px solid rgba(6,182,212,0.35)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', fontWeight: 700 }}>
-                  <Bell size={16} className="text-teal" />
+              <form onSubmit={handleConfirmChatReminder} className="hp-reminder-confirm-card">
+                <div className="hp-reminder-confirm-title">
+                  <Bell size={16} className="text-sage" aria-hidden="true" />
                   <span>Confirm Reminder Details Before Saving</span>
                 </div>
                 <input
@@ -308,7 +362,7 @@ export default function AskHealthPilot() {
                   className="doc-scope-select"
                   required
                 />
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+                <div className="hp-reminder-grid">
                   <select
                     value={pendingReminder.type}
                     onChange={(e) => setPendingReminder(prev => ({ ...prev, type: e.target.value }))}
@@ -341,16 +395,16 @@ export default function AskHealthPilot() {
             )}
 
             {reminderSavedMsg && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', color: '#34d399', padding: '8px 12px', background: 'rgba(16,185,129,0.1)', borderRadius: '6px' }}>
-                <CheckCircle2 size={14} />
+              <div className="hp-reminder-saved-banner">
+                <CheckCircle2 size={15} />
                 <span>{reminderSavedMsg}</span>
               </div>
             )}
 
             {actionRouteHint && (
               <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
-                <button onClick={() => navigate(actionRouteHint)} className="btn btn-secondary btn-sm">
-                  Go to {actionRouteHint === '/upload' ? 'Upload Records' : 'Profile Settings'}
+                <button type="button" onClick={() => navigate(actionRouteHint)} className="btn btn-secondary btn-sm">
+                  Go to {actionRouteHint === '/upload' ? 'My Records' : 'My Profile'}
                 </button>
               </div>
             )}
@@ -358,12 +412,12 @@ export default function AskHealthPilot() {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Active Planner Decision Banner */}
+          {/* Active Workflow Summary Banner */}
           {lastPlan && (
             <div className="planner-decision-banner">
-              <Compass size={14} className="text-cyan" />
+              <Compass size={14} aria-hidden="true" />
               <span>
-                <strong>Planner Decision:</strong> Executed workflow <code>{lastPlan.workflow}</code> (Confidence: {(lastPlan.confidence * 100).toFixed(0)}%) — <em>{lastPlan.reasoning}</em>
+                <strong>How Virexa answered:</strong> {lastPlan.reasoning || lastPlan.workflow}
               </span>
             </div>
           )}
@@ -373,15 +427,22 @@ export default function AskHealthPilot() {
             {quickPrompts.map((prompt, idx) => (
               <button 
                 key={idx} 
+                type="button"
                 onClick={() => handleSend(prompt)}
                 disabled={isLoading}
                 className="chip-prompt"
               >
-                <Sparkles size={12} className="text-cyan" />
+                <Sparkles size={13} className="text-coral" aria-hidden="true" />
                 <span>{prompt}</span>
               </button>
             ))}
           </div>
+
+          {speechNotice && (
+            <div className="hp-speech-notice" role="status">
+              {speechNotice}
+            </div>
+          )}
 
           {/* Input Box */}
           <div className="chat-input-area">
@@ -390,14 +451,43 @@ export default function AskHealthPilot() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               disabled={isLoading}
-              placeholder="Ask about a lab report, prescription, or whether a food fits your recorded conditions..."
+              aria-label="Ask HealthPilot a question"
+              placeholder="Ask about a lab report, medicine conflict, or whether a food fits your recorded conditions..."
               rows={2}
               className="chat-textarea"
             />
+            {canUseVoiceInput && (
+              <>
+                <select
+                  aria-label="Voice input language"
+                  value={speechLang}
+                  onChange={(e) => setSpeechLang(e.target.value)}
+                  className="doc-scope-select"
+                  style={{ minHeight: 44, maxWidth: 120 }}
+                >
+                  {SUPPORTED_SPEECH_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>{l.label}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleToggleVoiceInput}
+                  disabled={isLoading}
+                  className={`btn ${isListening ? 'btn-danger' : 'btn-secondary'}`}
+                  style={{ minWidth: 44, minHeight: 44 }}
+                  title={isListening ? 'Stop Voice Input' : 'Speak Your Question'}
+                  aria-label={isListening ? 'Stop voice input' : 'Speak your question'}
+                >
+                  {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+                </button>
+              </>
+            )}
             <button 
               onClick={() => handleSend()} 
               disabled={!input.trim() || isLoading}
               className="btn btn-primary send-btn"
+              style={{ minWidth: 44, minHeight: 44 }}
+              aria-label="Send message"
             >
               <Send size={16} />
             </button>
@@ -475,41 +565,44 @@ export default function AskHealthPilot() {
         .ask-healthpilot-page {
           display: flex;
           flex-direction: column;
-          gap: 20px;
+          gap: 18px;
         }
 
         .flex-between {
           display: flex;
           align-items: center;
           justify-content: space-between;
+          gap: 12px;
         }
 
         .zero-records-banner {
-          padding: 12px 18px;
-          background: rgba(2, 132, 199, 0.1);
-          border: 1px solid rgba(6, 182, 212, 0.3);
+          padding: 14px 18px;
+          background: var(--peach-pale);
+          border: 1px solid var(--peach);
+          flex-wrap: wrap;
         }
 
         .zero-banner-text {
           display: flex;
           align-items: center;
           gap: 12px;
-          font-size: 0.85rem;
+          font-size: 0.9rem;
+          color: var(--text-primary);
         }
 
         .zero-banner-text p {
-          font-size: 0.775rem;
-          color: var(--text-muted);
+          font-size: 0.82rem;
+          color: var(--text-secondary);
         }
 
         .rag-status-card {
           display: flex;
           align-items: center;
           gap: 10px;
-          padding: 8px 14px;
-          background: rgba(13, 148, 136, 0.12);
-          border: 1px solid rgba(13, 148, 136, 0.3);
-          border-radius: var(--radius-sm);
+          padding: 10px 14px;
+          background: var(--mint);
+          border: 1px solid #C0D9CB;
+          border-radius: var(--radius-md);
         }
 
         .rag-text {
@@ -518,75 +611,132 @@ export default function AskHealthPilot() {
         }
 
         .rag-title {
-          font-size: 0.8rem;
+          font-size: 0.84rem;
           font-weight: 700;
-          color: #2dd4bf;
+          color: #2B422F;
         }
 
         .rag-sub {
-          font-size: 0.7rem;
-          color: var(--text-muted);
+          font-size: 0.76rem;
+          color: #35543A;
         }
 
         .safety-protocol-banner {
           display: flex;
           align-items: center;
           gap: 10px;
-          padding: 10px 16px;
-          background: rgba(245, 158, 11, 0.12);
-          border: 1px solid rgba(245, 158, 11, 0.3);
-          border-radius: var(--radius-sm);
-          color: #fbbf24;
-          font-size: 0.825rem;
+          padding: 12px 16px;
+          background: var(--cream);
+          border: 1px solid var(--border-light);
+          border-radius: var(--radius-md);
+          color: var(--text-secondary);
+          font-size: 0.86rem;
+          line-height: 1.45;
+        }
+
+        .safety-protocol-banner strong {
+          color: var(--text-primary);
         }
 
         .doc-scope-bar {
           display: flex;
           align-items: center;
           gap: 10px;
-          padding: 8px 12px;
-          background: rgba(255, 255, 255, 0.03);
+          padding: 10px 12px;
+          background: var(--cream);
           border: 1px solid var(--border-light);
-          border-radius: var(--radius-sm);
-          font-size: 0.78rem;
+          border-radius: var(--radius-md);
+          font-size: 0.85rem;
+          font-weight: 600;
           color: var(--text-secondary);
         }
 
         .doc-scope-select {
           flex: 1;
-          background: rgba(0, 0, 0, 0.35);
-          border: 1px solid var(--border-light);
-          border-radius: 4px;
+          background: var(--white);
+          border: 1.5px solid var(--border-light);
+          border-radius: var(--radius-sm);
           color: var(--text-primary);
-          padding: 5px 8px;
-          font-size: 0.78rem;
+          padding: 8px 10px;
+          font-size: 0.88rem;
+          min-height: 40px;
           outline: none;
+        }
+
+        .doc-scope-select:focus {
+          border-color: var(--primary);
         }
 
         .planner-decision-banner {
           display: flex;
           align-items: center;
           gap: 8px;
-          padding: 6px 12px;
-          background: rgba(2, 132, 199, 0.1);
-          border: 1px solid rgba(6, 182, 212, 0.3);
+          padding: 8px 12px;
+          background: var(--cream);
+          border: 1px solid var(--border-light);
           border-radius: var(--radius-sm);
-          font-size: 0.775rem;
-          color: #38bdf8;
+          font-size: 0.82rem;
+          color: var(--text-secondary);
+        }
+
+        .hp-reminder-confirm-card {
+          padding: 16px;
+          background: var(--cream);
+          border: 1.5px solid var(--peach);
+          border-radius: var(--radius-md);
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .hp-reminder-confirm-title {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 0.9rem;
+          font-weight: 700;
+          color: var(--text-primary);
+        }
+
+        .hp-reminder-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr 1fr;
+          gap: 8px;
+        }
+
+        .hp-reminder-saved-banner {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 0.85rem;
+          color: #2E4B33;
+          padding: 10px 14px;
+          background: var(--mint);
+          border: 1px solid #C0D9CB;
+          border-radius: var(--radius-sm);
+          font-weight: 600;
+        }
+
+        .hp-speech-notice {
+          padding: 6px 14px;
+          font-size: 0.84rem;
+          color: #634609;
+          background: var(--warm-yellow);
+          border-radius: var(--radius-sm);
         }
 
         .chat-layout-grid {
           display: grid;
           grid-template-columns: 1fr 320px;
           gap: 20px;
-          height: calc(100vh - 240px);
-          min-height: 520px;
+          height: calc(100vh - 250px);
+          min-height: 540px;
         }
 
         .chat-card-container {
           display: flex;
           flex-direction: column;
-          padding: 16px;
+          padding: 18px;
           gap: 14px;
           overflow: hidden;
         }
@@ -611,30 +761,38 @@ export default function AskHealthPilot() {
           display: flex;
           align-items: center;
           gap: 6px;
-          padding: 6px 12px;
-          background: rgba(255, 255, 255, 0.04);
+          padding: 8px 14px;
+          min-height: 38px;
+          background: var(--cream);
           border: 1px solid var(--border-light);
-          border-radius: var(--radius-full);
-          color: var(--text-muted);
-          font-size: 0.775rem;
+          border-radius: var(--radius-md);
+          color: var(--text-primary);
+          font-size: 0.82rem;
+          font-weight: 500;
           cursor: pointer;
           white-space: nowrap;
           transition: all var(--transition-fast);
         }
         .chip-prompt:hover {
-          border-color: #38bdf8;
-          color: var(--text-primary);
-          background: rgba(2, 132, 199, 0.1);
+          border-color: var(--peach);
+          background: var(--peach-pale);
+          color: var(--primary-hover);
         }
 
         .chat-input-area {
           display: flex;
           align-items: center;
           gap: 10px;
-          background: rgba(0, 0, 0, 0.3);
-          border: 1px solid var(--border-light);
+          background: var(--cream);
+          border: 1.5px solid var(--border-light);
           border-radius: var(--radius-md);
-          padding: 8px;
+          padding: 10px;
+        }
+
+        .chat-input-area:focus-within {
+          border-color: var(--primary);
+          background: var(--white);
+          box-shadow: 0 0 0 3px rgba(201, 93, 82, 0.12);
         }
 
         .chat-textarea {
@@ -642,19 +800,25 @@ export default function AskHealthPilot() {
           background: transparent;
           border: none;
           color: var(--text-primary);
-          font-size: 0.875rem;
+          font-family: inherit;
+          font-size: 0.94rem;
+          line-height: 1.45;
           resize: none;
           outline: none;
         }
 
+        .chat-textarea::placeholder {
+          color: var(--text-muted);
+        }
+
         .send-btn {
-          height: 42px;
-          width: 42px;
+          height: 44px;
+          width: 44px;
           padding: 0;
           display: flex;
           align-items: center;
           justify-content: center;
-          border-radius: var(--radius-sm);
+          border-radius: var(--radius-md);
         }
 
         .history-context-sidebar {
@@ -669,6 +833,7 @@ export default function AskHealthPilot() {
           gap: 16px;
           height: 100%;
           overflow-y: auto;
+          padding: 20px;
         }
 
         .context-card-title {
@@ -680,8 +845,9 @@ export default function AskHealthPilot() {
         }
 
         .context-card-title h3 {
-          font-size: 0.95rem;
+          font-size: 0.98rem;
           font-weight: 700;
+          color: var(--text-primary);
         }
 
         .context-section {
@@ -691,11 +857,11 @@ export default function AskHealthPilot() {
         }
 
         .section-label {
-          font-size: 0.75rem;
+          font-size: 0.78rem;
           font-weight: 700;
-          color: var(--text-muted);
+          color: var(--text-secondary);
           text-transform: uppercase;
-          letter-spacing: 0.5px;
+          letter-spacing: 0.04em;
         }
 
         .context-pills-list {
@@ -707,51 +873,65 @@ export default function AskHealthPilot() {
         .context-item-box {
           display: flex;
           flex-direction: column;
-          padding: 8px 10px;
-          background: rgba(255, 255, 255, 0.03);
-          border-left: 3px solid #38bdf8;
-          border-radius: 4px;
+          padding: 10px 12px;
+          background: var(--cream);
+          border: 1px solid var(--border-light);
+          border-left: 3px solid var(--primary);
+          border-radius: var(--radius-sm);
         }
 
         .treatment-box {
-          border-left-color: #2dd4bf;
+          border-left-color: var(--sage);
         }
 
         .context-empty-pill {
-          font-size: 0.775rem;
+          font-size: 0.84rem;
           color: var(--text-muted);
           font-style: italic;
-          padding: 4px 8px;
+          padding: 4px 6px;
         }
 
         .item-title {
-          font-size: 0.825rem;
+          font-size: 0.86rem;
           font-weight: 700;
           color: var(--text-primary);
         }
 
         .item-sub {
-          font-size: 0.725rem;
-          color: var(--text-muted);
+          font-size: 0.78rem;
+          color: var(--text-secondary);
         }
 
         .disclaimer-mini-box {
           display: flex;
           align-items: flex-start;
           gap: 8px;
-          font-size: 0.725rem;
-          color: var(--text-muted);
-          background: rgba(255, 255, 255, 0.02);
-          padding: 8px 10px;
+          font-size: 0.8rem;
+          color: var(--text-secondary);
+          background: var(--cream);
+          border: 1px solid var(--border-light);
+          padding: 10px 12px;
           border-radius: var(--radius-sm);
+          line-height: 1.45;
         }
 
         @media (max-width: 1024px) {
           .chat-layout-grid {
             grid-template-columns: 1fr;
+            height: auto;
+          }
+          .messages-scroll-area {
+            min-height: 360px;
+            max-height: 60vh;
           }
           .history-context-sidebar {
             display: none;
+          }
+        }
+
+        @media (max-width: 640px) {
+          .hp-reminder-grid {
+            grid-template-columns: 1fr;
           }
         }
       `}</style>

@@ -1,13 +1,14 @@
 import React from 'react';
-import { Brain, Loader2, Sparkles } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
-export default function AIProcessingLoader({ message = 'Virexa is analyzing your medical history...', subMessage = 'Synthesizing Firestore patient records & running Gemini AI reasoning...' }) {
+export default function AIProcessingLoader({
+  message = 'Checking your records...',
+  subMessage = 'Reading your saved reports and preparing a clear answer.'
+}) {
   return (
-    <div className="ai-loader-container virexa-card">
-      <div className="loader-ring-outer">
-        <div className="loader-ring-inner">
-          <Brain size={28} className="text-cyan animate-pulse" />
-        </div>
+    <div className="ai-loader-container virexa-card" role="status" aria-live="polite">
+      <div className="loader-ring-outer" aria-hidden="true">
+        <Loader2 size={24} className="animate-spin text-cyan" />
       </div>
 
       <div className="loader-text-group">
@@ -15,7 +16,7 @@ export default function AIProcessingLoader({ message = 'Virexa is analyzing your
         <span className="loader-sub">{subMessage}</span>
       </div>
 
-      <div className="loader-progress-bar">
+      <div className="loader-progress-bar" aria-hidden="true">
         <div className="loader-progress-fill"></div>
       </div>
 
@@ -25,36 +26,23 @@ export default function AIProcessingLoader({ message = 'Virexa is analyzing your
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          gap: 14px;
-          padding: 24px;
+          gap: 12px;
+          padding: 20px;
           text-align: center;
-          background: rgba(2, 132, 199, 0.06);
-          border: 1px solid rgba(6, 182, 212, 0.3);
+          background: var(--cream);
+          border: 1px solid var(--border-light);
           border-radius: var(--radius-md);
         }
 
         .loader-ring-outer {
-          position: relative;
-          width: 64px;
-          height: 64px;
+          width: 48px;
+          height: 48px;
           border-radius: 50%;
-          border: 2px solid rgba(6, 182, 212, 0.2);
-          border-top-color: #38bdf8;
-          animation: spinRing 1.5s linear infinite;
+          background: var(--peach-pale);
+          border: 1px solid var(--peach);
           display: flex;
           align-items: center;
           justify-content: center;
-        }
-
-        .loader-ring-inner {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        @keyframes spinRing {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
         }
 
         .loader-text-group {
@@ -64,20 +52,20 @@ export default function AIProcessingLoader({ message = 'Virexa is analyzing your
         }
 
         .loader-title {
-          font-size: 0.95rem;
+          font-size: 0.96rem;
           font-weight: 700;
-          color: #38bdf8;
+          color: var(--text-primary);
         }
 
         .loader-sub {
-          font-size: 0.775rem;
-          color: var(--text-muted);
+          font-size: 0.84rem;
+          color: var(--text-secondary);
         }
 
         .loader-progress-bar {
           width: 60%;
-          height: 4px;
-          background: rgba(255, 255, 255, 0.1);
+          height: 5px;
+          background: var(--border-light);
           border-radius: var(--radius-full);
           overflow: hidden;
         }
@@ -85,7 +73,7 @@ export default function AIProcessingLoader({ message = 'Virexa is analyzing your
         .loader-progress-fill {
           height: 100%;
           width: 40%;
-          background: linear-gradient(90deg, #0284c7, #0d9488);
+          background: var(--primary);
           border-radius: var(--radius-full);
           animation: progressIndeterminate 1.8s ease-in-out infinite;
         }

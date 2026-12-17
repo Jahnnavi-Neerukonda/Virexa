@@ -2,12 +2,31 @@ import { auth } from '../config/firebase';
 
 const SERVER_GEMINI_MODEL = 'gemini-4-hydrogen';
 
-function resolveGeminiProxyUrl(): string {
-  const explicitUrl = (import.meta.env.VITE_GEMINI_PROXY_URL || '').trim();
-  if (explicitUrl) return explicitUrl;
+/**
+ * Resolves the Cloudflare Worker base URL for Gemini AI and private R2 document APIs.
+ */
+export function getWorkerBaseUrl(): string {
+  const workerUrl = (import.meta.env.VITE_WORKER_URL || '').trim().replace(/\/+$/, '');
+  if (workerUrl) return workerUrl.replace(/\/api\/gemini$/i, '');
 
-  const projectId = (import.meta.env.VITE_FIREBASE_PROJECT_ID || 'virexa-health').trim();
-  return `https://us-central1-${projectId}.cloudfunctions.net/virexaGeminiProxy`;
+  const legacyProxyUrl = (import.meta.env.VITE_GEMINI_PROXY_URL || '').trim().replace(/\/+$/, '');
+  if (legacyProxyUrl) return legacyProxyUrl.replace(/\/api\/gemini$/i, '');
+
+  if (import.meta.env.DEV) {
+    return 'http://127.0.0.1:8787';
+  }
+
+  return '';
+}
+
+function resolveGeminiProxyUrl(): string {
+  const baseUrl = getWorkerBaseUrl();
+  if (!baseUrl) {
+    throw new Error(
+      'Virexa Cloudflare Worker URL (VITE_WORKER_URL) is not configured for production requests.'
+    );
+  }
+  return `${baseUrl}/api/gemini`;
 }
 
 /**
@@ -43,7 +62,12 @@ async function callGeminiProxy(payload: Record<string, any>): Promise<string> {
   }
 
   const idToken = await currentUser.getIdToken();
-  const endpoint = resolveGeminiProxyUrl();
+  let endpoint: string;
+  try {
+    endpoint = resolveGeminiProxyUrl();
+  } catch {
+    return { usda: null, guidelines: [] };
+  }
 
   const response = await fetch(endpoint, {
     method: 'POST',
@@ -99,7 +123,7 @@ export async function executeGeminiPrompt(
 
 /**
  * Server-verified medical document intake proxy call.
- * Supports reading user-owned files directly from Firebase Storage via storagePath.
+ * Supports reading user-owned files directly from private Backblaze B2 via storagePath.
  */
 export async function executeMedicalIntakeProxy(params: {
   prompt: string;
@@ -131,7 +155,12 @@ export async function executeNutritionLookupProxy(params: {
   }
 
   const idToken = await currentUser.getIdToken();
-  const endpoint = resolveGeminiProxyUrl();
+  let endpoint: string;
+  try {
+    endpoint = resolveGeminiProxyUrl();
+  } catch {
+    return { usda: null, guidelines: [] };
+  }
 
   const response = await fetch(endpoint, {
     method: 'POST',

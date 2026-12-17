@@ -160,25 +160,26 @@ export default function Timeline() {
       {/* Page Header */}
       <div className="page-header-box flex-between">
         <div>
-          <h2>Chronological Patient Health Timeline</h2>
-          <p>Realtime stream of Consultations, Reports, Active Medicines, Lab Tests, and Follow-ups.</p>
+          <h2>Health History &amp; Timeline</h2>
+          <p>A chronological view of your consultations, reports, active medicines, lab tests, and follow-ups.</p>
         </div>
 
         {/* Action Group */}
         <div className="header-actions-group">
           {events.length >= 2 && (
             <button 
+              type="button"
               onClick={() => setShowCompareSelector(!showCompareSelector)} 
               className="btn btn-secondary compare-trigger-btn"
             >
-              <GitCompare size={16} className="text-cyan" />
+              <GitCompare size={16} className="text-coral" aria-hidden="true" />
               <span>Compare 2 Reports</span>
             </button>
           )}
 
           <div className="live-stream-badge">
-            <Radio size={14} className="text-emerald animate-pulse" />
-            <span>{isDemoMode ? 'Demo Timeline' : 'Realtime Firestore'}</span>
+            <Radio size={14} className="text-sage" aria-hidden="true" />
+            <span>{isDemoMode ? 'Sample History' : 'Saved & Synced'}</span>
           </div>
         </div>
       </div>
@@ -282,13 +283,13 @@ export default function Timeline() {
           </div>
         ) : filteredEvents.length === 0 ? (
           <div className="virexa-card empty-timeline-card">
-            <FolderOpen size={48} className="text-cyan mb-3 opacity-60" />
+            <FolderOpen size={48} className="text-coral mb-3" style={{ opacity: 0.7 }} aria-hidden="true" />
             <h4>No consultations or medical records yet</h4>
             <p className="empty-sub text-muted max-w-md">
-              Upload a report to build your chronological timeline. Gemini OCR will automatically extract doctors, diagnoses, and lab dates.
+              Upload a report or prescription to build your health timeline. Virexa will organize your doctors, visit dates, and key findings.
             </p>
-            <button onClick={() => navigate('/upload')} className="btn btn-primary mt-4">
-              <UploadCloud size={16} /> Upload Your First Report
+            <button type="button" onClick={() => navigate('/upload')} className="btn btn-primary mt-4">
+              <UploadCloud size={16} /> Upload Your First Record
             </button>
           </div>
         ) : (
@@ -386,11 +387,11 @@ export default function Timeline() {
           display: flex;
           align-items: center;
           gap: 12px;
+          flex-wrap: wrap;
         }
 
         .compare-trigger-btn {
-          padding: 8px 14px;
-          font-size: 0.825rem;
+          font-size: 0.88rem;
         }
 
         .live-stream-badge {
@@ -398,31 +399,32 @@ export default function Timeline() {
           align-items: center;
           gap: 8px;
           padding: 8px 14px;
-          background: rgba(16, 185, 129, 0.12);
-          border: 1px solid rgba(16, 185, 129, 0.3);
-          border-radius: var(--radius-sm);
-          color: #34d399;
-          font-size: 0.8rem;
-          font-weight: 600;
+          background: var(--mint);
+          border: 1px solid #C0D9CB;
+          border-radius: var(--radius-full);
+          color: #2E4B33;
+          font-size: 0.82rem;
+          font-weight: 700;
         }
 
         .compare-selector-card {
-          padding: 16px;
+          padding: 20px;
           display: flex;
           flex-direction: column;
           gap: 14px;
-          border: 1px solid rgba(6, 182, 212, 0.3);
-          background: rgba(2, 132, 199, 0.08);
+          border: 1.5px solid var(--peach);
+          background: var(--cream);
         }
 
         .selector-title {
           display: flex;
           align-items: center;
           gap: 8px;
+          color: var(--text-primary);
         }
 
         .selector-title h4 {
-          font-size: 0.9rem;
+          font-size: 0.96rem;
           font-weight: 700;
         }
 
@@ -440,13 +442,29 @@ export default function Timeline() {
         }
 
         .select-box label {
-          font-size: 0.775rem;
-          color: var(--text-muted);
+          font-size: 0.82rem;
+          font-weight: 600;
+          color: var(--text-secondary);
+        }
+
+        .select-field {
+          background: var(--white);
+          border: 1.5px solid var(--border-light);
+          border-radius: var(--radius-md);
+          color: var(--text-primary);
+          padding: 10px 12px;
+          font-size: 0.9rem;
+          min-height: 44px;
+        }
+
+        .select-field:focus {
+          outline: none;
+          border-color: var(--primary);
         }
 
         .run-compare-btn {
-          height: 42px;
-          padding: 0 18px;
+          min-height: 44px;
+          padding: 0 20px;
           white-space: nowrap;
         }
 
@@ -454,17 +472,23 @@ export default function Timeline() {
           display: flex;
           flex-direction: column;
           gap: 14px;
-          padding: 16px;
+          padding: 18px;
         }
 
         .search-bar-box {
           display: flex;
           align-items: center;
           gap: 10px;
-          background: rgba(0, 0, 0, 0.3);
-          border: 1px solid var(--border-light);
+          background: var(--cream);
+          border: 1.5px solid var(--border-light);
           padding: 10px 14px;
-          border-radius: var(--radius-sm);
+          border-radius: var(--radius-md);
+          min-height: 46px;
+        }
+
+        .search-bar-box:focus-within {
+          border-color: var(--primary);
+          background: var(--white);
         }
 
         .timeline-search-input {
@@ -472,8 +496,12 @@ export default function Timeline() {
           background: transparent;
           border: none;
           color: var(--text-primary);
-          font-size: 0.875rem;
+          font-size: 0.94rem;
           outline: none;
+        }
+
+        .timeline-search-input::placeholder {
+          color: var(--text-muted);
         }
 
         .category-pills-row {
@@ -487,12 +515,13 @@ export default function Timeline() {
           display: flex;
           align-items: center;
           gap: 8px;
-          padding: 8px 16px;
-          background: rgba(255, 255, 255, 0.04);
+          padding: 9px 16px;
+          min-height: 40px;
+          background: var(--cream);
           border: 1px solid var(--border-light);
-          border-radius: var(--radius-full);
-          color: var(--text-muted);
-          font-size: 0.825rem;
+          border-radius: var(--radius-md);
+          color: var(--text-secondary);
+          font-size: 0.86rem;
           font-weight: 600;
           cursor: pointer;
           white-space: nowrap;
@@ -500,25 +529,28 @@ export default function Timeline() {
         }
 
         .cat-pill-btn:hover {
-          border-color: #38bdf8;
+          border-color: var(--peach);
           color: var(--text-primary);
+          background: var(--peach-pale);
         }
 
         .cat-pill-btn.active {
-          background: rgba(2, 132, 199, 0.2);
-          border-color: #38bdf8;
-          color: #38bdf8;
+          background: var(--primary);
+          border-color: var(--primary);
+          color: var(--white);
         }
 
         .count-pill {
-          padding: 2px 6px;
-          border-radius: 10px;
-          background: rgba(255, 255, 255, 0.1);
-          font-size: 0.7rem;
+          padding: 2px 7px;
+          border-radius: var(--radius-full);
+          background: rgba(69, 61, 56, 0.08);
+          color: inherit;
+          font-size: 0.74rem;
+          font-weight: 700;
         }
 
         .cat-pill-btn.active .count-pill {
-          background: rgba(6, 182, 212, 0.3);
+          background: rgba(255, 255, 255, 0.25);
         }
 
         .timeline-stream-container {
@@ -526,12 +558,12 @@ export default function Timeline() {
           flex-direction: column;
           gap: 16px;
           position: relative;
-          padding-left: 10px;
+          padding-left: 6px;
         }
 
         .timeline-item {
           display: flex;
-          gap: 20px;
+          gap: 18px;
         }
 
         .timeline-node-column {
@@ -545,19 +577,20 @@ export default function Timeline() {
           width: 44px;
           height: 44px;
           border-radius: 50%;
-          background: rgba(13, 23, 38, 0.9);
+          background: var(--cream);
           border: 2px solid var(--border-light);
           display: flex;
           align-items: center;
           justify-content: center;
           z-index: 2;
+          box-shadow: var(--shadow-sm);
         }
 
         .timeline-line-connector {
           width: 2px;
           flex: 1;
-          background: linear-gradient(180deg, var(--border-light) 0%, rgba(255, 255, 255, 0.02) 100%);
-          margin-top: 4px;
+          background: var(--border-light);
+          margin-top: 6px;
         }
 
         .timeline-content-card {
@@ -565,89 +598,106 @@ export default function Timeline() {
           display: flex;
           flex-direction: column;
           gap: 10px;
-          padding: 18px;
+          padding: 20px;
         }
 
         .timeline-card-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
+          gap: 10px;
         }
 
         .title-date-group {
           display: flex;
           align-items: center;
           gap: 10px;
+          flex-wrap: wrap;
         }
 
         .date-badge {
           display: flex;
           align-items: center;
           gap: 6px;
-          font-size: 0.775rem;
-          color: var(--text-muted);
-          background: rgba(0, 0, 0, 0.3);
-          padding: 4px 8px;
-          border-radius: 4px;
+          font-size: 0.82rem;
+          font-weight: 600;
+          color: var(--text-secondary);
+          background: var(--cream);
+          border: 1px solid var(--border-light);
+          padding: 4px 10px;
+          border-radius: var(--radius-sm);
         }
 
         .expand-btn {
-          background: transparent;
-          border: none;
-          color: var(--text-muted);
+          background: var(--cream);
+          border: 1px solid var(--border-light);
+          border-radius: var(--radius-sm);
+          color: var(--text-secondary);
           cursor: pointer;
-          padding: 4px;
+          width: 36px;
+          height: 36px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
         .expand-btn:hover {
-          color: var(--text-primary);
+          color: var(--primary);
+          border-color: var(--peach);
+          background: var(--peach-pale);
         }
 
         .event-title {
-          font-size: 1.05rem;
+          font-size: 1.08rem;
           font-weight: 700;
           color: var(--text-primary);
         }
 
         .event-summary {
-          font-size: 0.875rem;
-          color: var(--text-muted);
-          line-height: 1.5;
+          font-size: 0.92rem;
+          color: var(--text-secondary);
+          line-height: 1.55;
         }
 
         .meta-footer-row {
           display: flex;
           align-items: center;
           gap: 16px;
-          padding-top: 8px;
-          border-top: 1px solid rgba(255, 255, 255, 0.05);
+          flex-wrap: wrap;
+          padding-top: 10px;
+          border-top: 1px solid var(--border-light);
         }
 
         .meta-chip {
           display: flex;
           align-items: center;
           gap: 6px;
-          font-size: 0.775rem;
-          color: var(--text-muted);
+          font-size: 0.82rem;
+          font-weight: 500;
+          color: var(--text-secondary);
         }
 
         .expanded-detail-box {
           display: flex;
           flex-direction: column;
           gap: 10px;
-          margin-top: 10px;
-          padding: 12px;
-          background: rgba(0, 0, 0, 0.25);
+          margin-top: 8px;
+          padding: 14px;
+          background: var(--cream);
           border: 1px solid var(--border-light);
-          border-radius: var(--radius-sm);
+          border-radius: var(--radius-md);
         }
 
         .detail-line {
           display: flex;
           align-items: flex-start;
           gap: 10px;
-          font-size: 0.825rem;
-          color: var(--text-muted);
-          line-height: 1.5;
+          font-size: 0.88rem;
+          color: var(--text-secondary);
+          line-height: 1.55;
+        }
+
+        .detail-line strong {
+          color: var(--text-primary);
         }
 
         .tags-row {
@@ -658,11 +708,12 @@ export default function Timeline() {
         }
 
         .tag-pill {
-          font-size: 0.725rem;
-          color: #38bdf8;
-          background: rgba(2, 132, 199, 0.12);
-          padding: 2px 8px;
-          border-radius: 4px;
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: var(--primary-hover);
+          background: var(--peach-pale);
+          padding: 3px 10px;
+          border-radius: var(--radius-sm);
         }
 
         .empty-timeline-card {
@@ -675,9 +726,9 @@ export default function Timeline() {
         }
 
         .empty-sub {
-          font-size: 0.875rem;
-          line-height: 1.5;
-          margin-top: 4px;
+          font-size: 0.92rem;
+          line-height: 1.55;
+          margin-top: 6px;
         }
 
         @media (max-width: 900px) {
@@ -685,8 +736,13 @@ export default function Timeline() {
             grid-template-columns: 1fr;
           }
           .header-actions-group {
-            flex-direction: column;
-            align-items: flex-end;
+            align-items: flex-start;
+          }
+        }
+
+        @media (max-width: 600px) {
+          .timeline-node-column {
+            display: none;
           }
         }
       `}</style>

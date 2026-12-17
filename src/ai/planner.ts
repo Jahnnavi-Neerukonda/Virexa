@@ -5,6 +5,7 @@ const VALID_WORKFLOWS = new Set<WorkflowType>([
   'UploadMedicalRecord',
   'AskMedicalQuestion',
   'FoodGuidance',
+  'ReconcileMedications',
   'UpdateProfile',
   'GenerateReminder',
   'RetrieveHistory',
@@ -18,7 +19,7 @@ DO NOT provide medical advice.
 ONLY output a JSON object adhering to this schema:
 
 {
-  "workflow": "UploadMedicalRecord" | "AskMedicalQuestion" | "FoodGuidance" | "UpdateProfile" | "GenerateReminder" | "RetrieveHistory" | "CompareReports",
+  "workflow": "UploadMedicalRecord" | "AskMedicalQuestion" | "FoodGuidance" | "ReconcileMedications" | "UpdateProfile" | "GenerateReminder" | "RetrieveHistory" | "CompareReports",
   "confidence": 0.95,
   "parameters": {
     "foodItem": "optional food/drink name if FoodGuidance",
@@ -31,7 +32,8 @@ ONLY output a JSON object adhering to this schema:
 
 ROUTING GUIDE:
 - FoodGuidance: Questions about eating/drinking a food, whether a food suits their health conditions, foods beneficial/to moderate for a condition, or dietary restrictions in their reports. (Also route meal-plan/calorie requests here so FoodGuidance enforces scope.)
-- AskMedicalQuestion: Lab results, medical terms, prescriptions, medications, symptoms/general medical info, allergies (non-food or general).
+- ReconcileMedications: Checking prescriptions for duplicate medicines, active ingredient overlap, conflicting dosages/frequencies, drug interactions, or a doctor/pharmacist medication review.
+- AskMedicalQuestion: Lab results, medical terms, general medication purposes, symptoms/general medical info, allergies (non-food or general).
 - CompareReports: Comparing two reports or consultations.
 - GenerateReminder: Scheduling or setting medication/appointment reminders.
 - UploadMedicalRecord / UpdateProfile / RetrieveHistory: Explicit upload, profile edit, or timeline history requests.`;
@@ -96,7 +98,13 @@ function createPlannerFallback(userRequest: string, reasonOverride?: string): Wo
   let workflow: WorkflowType = 'AskMedicalQuestion';
   let reasoning = reasonOverride || 'Routed to AskMedicalQuestion for health record Q&A.';
 
-  if (lower.includes('compare') || lower.includes('versus') || /\bvs\b/.test(lower) || lower.includes('difference between')) {
+  if (
+    /\b(reconcil\w*|duplicat\w*|overlap\w*|conflict\w*|interaction\w*|combin\w*|safety\s+review|review\s+my\s+med\w*)\b/i.test(lower) &&
+    /\b(med\w*|drug\w*|pill\w*|tablet\w*|prescription\w*|prescrib\w*)\b/i.test(lower)
+  ) {
+    workflow = 'ReconcileMedications';
+    reasoning = 'Detected medication reconciliation and safety review request.';
+  } else if (lower.includes('compare') || lower.includes('versus') || /\bvs\b/.test(lower) || lower.includes('difference between')) {
     workflow = 'CompareReports';
     reasoning = 'Detected comparison request between medical reports.';
   } else if (lower.includes('remind') || lower.includes('reminder') || lower.includes('alarm') || lower.includes('schedule a')) {

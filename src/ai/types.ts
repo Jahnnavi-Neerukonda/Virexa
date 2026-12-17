@@ -6,6 +6,7 @@ export type WorkflowType =
   | 'UploadMedicalRecord'
   | 'AskMedicalQuestion'
   | 'FoodGuidance'
+  | 'ReconcileMedications'
   | 'UpdateProfile'
   | 'GenerateReminder'
   | 'RetrieveHistory'
@@ -227,4 +228,71 @@ export interface FoodGuidanceResult {
   scopeBlocked?: boolean;
   warnings: string[];
   evidenceSources: NutritionReferenceSource[];
+}
+
+export interface MedicationEntrySnapshot {
+  id: string;
+  rawName: string;
+  canonicalIngredient: string;
+  drugClass?: string;
+  strength: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  prescribedBy: string;
+  prescriptionDate: string;
+  sourceRecordTitle: string;
+  isActive: boolean;
+  missingFields: string[];
+  uncertaintyNote?: string | null;
+}
+
+export interface MedicationReconciliationIssue {
+  kind:
+    | 'duplicate_active_ingredient'
+    | 'conflicting_dosage'
+    | 'conflicting_frequency'
+    | 'potential_interaction'
+    | 'missing_or_unclear_details'
+    | 'dated_or_unconfirmed_prescription';
+  severity: 'high' | 'moderate' | 'info';
+  title: string;
+  summary: string;
+  medicationsInvolved: string[];
+  actionForClinician: string;
+}
+
+export interface MedicationReconciliationResult {
+  overallStatus: 'NO_ISSUES_FOUND' | 'REVIEW_RECOMMENDED' | 'INSUFFICIENT_RECORDS';
+  shortSummary: string;
+  medicationsInspected: MedicationEntrySnapshot[];
+  issues: MedicationReconciliationIssue[];
+  doctorReviewChecklist: string[];
+  aiSummaryUsed: boolean;
+  disclaimer: string;
+}
+
+export interface ConsultationExtractionDraft {
+  originalTranscript: string;
+  languageCode: string;
+  translatedSummary: string;
+  doctorName: string;
+  specialty: string;
+  facility: string;
+  consultationDate: string;
+  reasonForVisit: string;
+  diagnoses: string[];
+  instructions: string[];
+  followUpDate: string;
+  extractedMedicines: Array<{
+    medicineName: string;
+    strength: string;
+    dosage: string;
+    frequency: string;
+    duration: string;
+    uncertaintyNote?: string | null;
+  }>;
+  uncertaintyNotes: string[];
+  aiExtractionUsed: boolean;
+  extractionUnavailableReason?: string;
 }

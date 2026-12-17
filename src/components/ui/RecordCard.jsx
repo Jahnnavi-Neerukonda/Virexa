@@ -15,12 +15,32 @@ import {
   BookOpen,
   AlertTriangle,
   MessageSquare,
-  FileSearch
+  FileSearch,
+  Trash2,
+  Loader2
 } from 'lucide-react';
+import { classifyRecordStorageSource, openOwnedMedicalDocument } from '../../services/storageService';
 
-export default function RecordCard({ record }) {
+export default function RecordCard({ record, onDeleteRecord }) {
   const [expanded, setExpanded] = useState(false);
+  const [fileBusy, setFileBusy] = useState(false);
+  const [fileNotice, setFileNotice] = useState('');
   const navigate = useNavigate();
+
+  const storageSource = classifyRecordStorageSource(record);
+  const hasStoredDocument = storageSource === 'b2' || storageSource === 'legacy_firebase';
+
+  const handleOpenDocument = async (download = false) => {
+    setFileNotice('');
+    setFileBusy(true);
+    try {
+      await openOwnedMedicalDocument(record, { download });
+    } catch (err) {
+      setFileNotice(err?.message || 'Unable to open document.');
+    } finally {
+      setFileBusy(false);
+    }
+  };
 
   const vitals = record.extractedVitals || [];
   const medications = record.extractedMedications || [];
@@ -88,19 +108,35 @@ export default function RecordCard({ record }) {
           >
             {expanded ? <ChevronUp size={16} /> : <Eye size={16} />}
           </button>
-          {record.downloadUrl && record.downloadUrl !== '#' && (
-            <a 
-              href={record.downloadUrl} 
+          {hasStoredDocument && (
+            <button
+              onClick={() => handleOpenDocument(true)}
+              disabled={fileBusy}
               className="btn btn-primary btn-icon"
-              title="Open Source Document"
-              target="_blank"
-              rel="noreferrer"
+              aria-label={storageSource === 'b2' ? `Download private document ${record.title}` : `Check legacy document ${record.title}`}
+              title={storageSource === 'b2' ? 'Download Private B2 Document' : 'Legacy Firebase Storage Document'}
             >
-              <Download size={16} />
-            </a>
+              {fileBusy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+            </button>
+          )}
+          {onDeleteRecord && storageSource !== 'demo' && (
+            <button
+              onClick={() => onDeleteRecord(record)}
+              className="btn btn-secondary btn-icon"
+              aria-label={`Delete record ${record.title}`}
+              title="Delete Record & Private File"
+            >
+              <Trash2 size={16} />
+            </button>
           )}
         </div>
       </div>
+
+      {fileNotice && (
+        <div className="rx-dated-warning" style={{ marginTop: 8 }}>
+          {fileNotice}
+        </div>
+      )}
 
       {/* Tags Row */}
       <div className="record-tags-row">
@@ -300,20 +336,21 @@ export default function RecordCard({ record }) {
           display: flex;
           flex-direction: column;
           gap: 14px;
+          padding: 20px;
         }
 
         .record-top {
           display: flex;
           align-items: flex-start;
-          gap: 16px;
+          gap: 14px;
         }
 
         .record-icon-box {
           width: 44px;
           height: 44px;
-          border-radius: var(--radius-md);
-          background: rgba(13, 148, 136, 0.12);
-          border: 1px solid rgba(13, 148, 136, 0.25);
+          border-radius: 12px;
+          background: var(--mint);
+          border: 1px solid #B7D3C2;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -343,10 +380,10 @@ export default function RecordCard({ record }) {
         .record-meta-row {
           display: flex;
           align-items: center;
-          gap: 16px;
+          gap: 14px;
           flex-wrap: wrap;
-          font-size: 0.775rem;
-          color: var(--text-muted);
+          font-size: 0.84rem;
+          color: var(--text-secondary);
         }
 
         .meta-item {
@@ -359,9 +396,12 @@ export default function RecordCard({ record }) {
           display: flex;
           align-items: center;
           gap: 8px;
+          flex-wrap: wrap;
         }
 
         .btn-icon {
+          min-width: 42px;
+          min-height: 42px;
           padding: 8px 12px;
           border-radius: var(--radius-sm);
         }
@@ -379,18 +419,18 @@ export default function RecordCard({ record }) {
           display: inline-flex;
           align-items: center;
           gap: 4px;
-          padding: 3px 8px;
-          background: rgba(255, 255, 255, 0.05);
+          padding: 3px 9px;
+          background: var(--cream);
           border: 1px solid var(--border-light);
-          border-radius: var(--radius-sm);
-          font-size: 0.725rem;
+          border-radius: 6px;
+          font-size: 0.78rem;
           color: var(--text-secondary);
         }
 
         .file-size-info {
           margin-left: auto;
-          font-size: 0.725rem;
-          color: var(--text-muted);
+          font-size: 0.78rem;
+          color: var(--text-secondary);
         }
 
         .record-expanded-section {
@@ -400,12 +440,11 @@ export default function RecordCard({ record }) {
           margin-top: 6px;
           padding-top: 12px;
           border-top: 1px dashed var(--border-light);
-          animation: fadeIn 0.2s ease-in-out;
         }
 
         .ai-summary-banner {
-          background: linear-gradient(135deg, rgba(2, 132, 199, 0.1), rgba(13, 148, 136, 0.12));
-          border: 1px solid rgba(6, 182, 212, 0.25);
+          background: var(--cream);
+          border: 1px solid var(--border-light);
           border-radius: var(--radius-sm);
           padding: 12px 16px;
         }
@@ -414,29 +453,29 @@ export default function RecordCard({ record }) {
           display: flex;
           align-items: center;
           gap: 8px;
-          font-size: 0.8rem;
+          font-size: 0.88rem;
           font-weight: 700;
-          color: #38bdf8;
+          color: var(--primary-hover);
           margin-bottom: 6px;
         }
 
         .ai-summary-text {
-          font-size: 0.85rem;
+          font-size: 0.92rem;
           color: var(--text-primary);
-          line-height: 1.5;
+          line-height: 1.55;
         }
 
         .clinical-sub-text {
-          font-size: 0.775rem;
+          font-size: 0.84rem;
           color: var(--text-secondary);
           margin-top: 6px;
         }
 
         .extracted-sub-block {
-          background: rgba(0, 0, 0, 0.25);
+          background: var(--cream);
           border: 1px solid var(--border-light);
           border-radius: var(--radius-sm);
-          padding: 12px;
+          padding: 12px 14px;
           display: flex;
           flex-direction: column;
           gap: 8px;
@@ -446,7 +485,7 @@ export default function RecordCard({ record }) {
           display: flex;
           align-items: center;
           gap: 6px;
-          font-size: 0.8rem;
+          font-size: 0.88rem;
           font-weight: 700;
           color: var(--text-primary);
         }
@@ -458,29 +497,30 @@ export default function RecordCard({ record }) {
         .mini-vitals-table {
           width: 100%;
           border-collapse: collapse;
-          font-size: 0.775rem;
+          font-size: 0.84rem;
         }
         .mini-vitals-table th {
           text-align: left;
-          padding: 6px;
-          color: var(--text-muted);
+          padding: 7px 6px;
+          color: var(--text-secondary);
           border-bottom: 1px solid var(--border-light);
         }
         .mini-vitals-table td {
-          padding: 6px;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+          padding: 7px 6px;
+          border-bottom: 1px solid var(--border-light);
         }
         .val-strong {
           font-weight: 700;
-          color: #38bdf8;
+          color: var(--primary-hover);
         }
 
         .rx-dated-warning {
-          font-size: 0.75rem;
-          color: #fbbf24;
-          background: rgba(245, 158, 11, 0.08);
-          padding: 6px 10px;
-          border-radius: 4px;
+          font-size: 0.84rem;
+          color: #634609;
+          background: #FBF1D9;
+          border: 1px solid #E2C582;
+          padding: 8px 10px;
+          border-radius: 6px;
         }
 
         .med-cards-stack {
@@ -490,13 +530,14 @@ export default function RecordCard({ record }) {
         }
 
         .med-detail-box {
-          padding: 8px 10px;
-          background: rgba(255, 255, 255, 0.02);
-          border-radius: 6px;
+          padding: 10px 12px;
+          background: var(--white);
+          border: 1px solid var(--border-light);
+          border-radius: 8px;
           display: flex;
           flex-direction: column;
           gap: 5px;
-          font-size: 0.785rem;
+          font-size: 0.85rem;
         }
         .med-detail-top {
           display: flex;
@@ -513,25 +554,25 @@ export default function RecordCard({ record }) {
           gap: 8px;
           flex-wrap: wrap;
           color: var(--text-primary);
-          font-size: 0.76rem;
+          font-size: 0.83rem;
         }
         .med-warn-line {
           display: flex;
           align-items: center;
           gap: 5px;
-          color: #fbbf24;
-          font-size: 0.75rem;
+          color: #634609;
+          font-size: 0.82rem;
         }
         .sec-pill {
-          font-size: 0.7rem;
-          color: #38bdf8;
+          font-size: 0.78rem;
+          color: var(--primary-hover);
         }
 
         .terms-stack {
           display: flex;
           flex-direction: column;
           gap: 6px;
-          font-size: 0.78rem;
+          font-size: 0.85rem;
           color: var(--text-secondary);
         }
         .term-line strong {
@@ -539,12 +580,12 @@ export default function RecordCard({ record }) {
         }
 
         .flagged-box {
-          background: rgba(245, 158, 11, 0.1);
-          border: 1px solid rgba(245, 158, 11, 0.25);
+          background: #FBF1D9;
+          border: 1px solid #E2C582;
           border-radius: var(--radius-sm);
-          padding: 8px 14px;
-          font-size: 0.8rem;
-          color: #fbbf24;
+          padding: 10px 14px;
+          font-size: 0.85rem;
+          color: #634609;
         }
         .flagged-box ul {
           margin: 4px 0 0 18px;
@@ -554,11 +595,6 @@ export default function RecordCard({ record }) {
           font-weight: 700;
           display: block;
           margin-bottom: 2px;
-        }
-
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(-4px); }
-          to { opacity: 1; transform: translateY(0); }
         }
       `}</style>
     </div>

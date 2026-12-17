@@ -1,7 +1,6 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { getGeminiModelDisplayName } from '../../ai';
-import { Sparkles, Bell, ShieldCheck, LogIn } from 'lucide-react';
+import { ShieldCheck, LogIn, MessageCircleHeart, User } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 
 export default function Navbar() {
@@ -10,14 +9,23 @@ export default function Navbar() {
 
   const getPageTitle = (pathname) => {
     switch (pathname) {
-      case '/': return 'Health Overview';
-      case '/dashboard': return 'Health Dashboard';
-      case '/upload': return 'Upload Medical Records';
-      case '/timeline': return 'Medical History Timeline';
-      case '/ask-healthpilot': return 'Ask HealthPilot AI';
-      case '/profile': return 'Patient Profile & Settings';
-      case '/login': return 'Authentication Portal';
-      default: return 'Healthcare Portal';
+      case '/':
+      case '/dashboard':
+        return 'Home';
+      case '/upload':
+        return 'My Medical Records';
+      case '/timeline':
+        return 'Health History';
+      case '/consultations':
+        return 'Consultation Notes';
+      case '/ask-healthpilot':
+        return 'HealthPilot Assistant';
+      case '/profile':
+        return 'My Profile & Settings';
+      case '/login':
+        return 'Sign In to Virexa';
+      default:
+        return 'Virexa Health';
     }
   };
 
@@ -25,42 +33,40 @@ export default function Navbar() {
     <header className="navbar-container">
       <div className="navbar-left">
         <h1 className="page-title">{getPageTitle(location.pathname)}</h1>
-        <div className="security-badge">
-          <ShieldCheck size={14} className="text-teal" />
-          <span>HIPAA Secure & Encrypted</span>
-        </div>
+        <span className="security-badge">
+          <ShieldCheck size={14} className="text-emerald" aria-hidden="true" />
+          <span>Private Records</span>
+        </span>
       </div>
 
       <div className="navbar-right">
-        {/* Gemini AI Status Quick Pill */}
-        <Link to="/ask-healthpilot" className="ai-pill">
-          <Sparkles size={16} className="text-cyan animate-pulse" />
-          <span>{getGeminiModelDisplayName()} Active</span>
+        <Link to="/ask-healthpilot" className="helper-pill">
+          <MessageCircleHeart size={16} aria-hidden="true" />
+          <span>Ask HealthPilot</span>
         </Link>
 
-        {/* Notifications */}
-        <button className="icon-btn" title="Notifications">
-          <Bell size={18} />
-          <span className="notification-dot"></span>
-        </button>
-
-        {/* User Account Info */}
         <div className="user-profile-widget">
           {currentUser ? (
-            <div className="user-info-box">
-              <img 
-                src={currentUser.photoURL || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'} 
-                alt={currentUser.displayName || 'Jahnavi'} 
-                className="user-avatar"
-              />
+            <Link to="/profile" className="user-info-box" aria-label="View my profile">
+              {currentUser.photoURL ? (
+                <img
+                  src={currentUser.photoURL}
+                  alt={currentUser.displayName || 'Profile'}
+                  className="user-avatar"
+                />
+              ) : (
+                <div className="user-avatar-fallback" aria-hidden="true">
+                  <User size={16} />
+                </div>
+              )}
               <div className="user-details-text">
-                <span className="user-name">{currentUser.displayName || 'Jahnavi'}</span>
-                <span className="user-status">{isDemoMode ? 'Demo Mode (Jahnavi)' : 'Firebase Auth Active'}</span>
+                <span className="user-name">{currentUser.displayName || 'Patient'}</span>
+                <span className="user-status">{isDemoMode ? 'Sample Demo' : 'Signed In'}</span>
               </div>
-            </div>
+            </Link>
           ) : (
-            <Link to="/login" className="btn btn-secondary text-xs">
-              <LogIn size={14} />
+            <Link to="/login" className="btn btn-primary btn-sm">
+              <LogIn size={15} aria-hidden="true" />
               <span>Sign In</span>
             </Link>
           )}
@@ -72,134 +78,127 @@ export default function Navbar() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 16px 32px;
-          background: rgba(9, 13, 22, 0.7);
-          backdrop-filter: blur(12px);
+          padding: 14px 32px;
+          background: rgba(255, 248, 240, 0.94);
           border-bottom: 1px solid var(--border-light);
           position: sticky;
           top: 0;
           z-index: 40;
+          gap: 12px;
         }
 
         .navbar-left {
           display: flex;
           align-items: center;
-          gap: 16px;
+          gap: 12px;
+          min-width: 0;
         }
 
         .page-title {
           font-size: 1.25rem;
           font-weight: 700;
           color: var(--text-primary);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
         .security-badge {
-          display: flex;
+          display: inline-flex;
           align-items: center;
           gap: 6px;
           padding: 4px 10px;
-          background: rgba(13, 148, 136, 0.1);
-          border: 1px solid rgba(13, 148, 136, 0.2);
-          border-radius: var(--radius-full);
-          font-size: 0.75rem;
-          color: var(--text-secondary);
+          background: var(--mint);
+          border: 1px solid #B7D3C2;
+          border-radius: 8px;
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: #35543A;
         }
 
         .navbar-right {
           display: flex;
           align-items: center;
-          gap: 16px;
+          gap: 12px;
+          flex-shrink: 0;
         }
 
-        .ai-pill {
-          display: flex;
+        .helper-pill {
+          display: inline-flex;
           align-items: center;
-          gap: 8px;
-          padding: 6px 14px;
-          background: linear-gradient(135deg, rgba(2, 132, 199, 0.15), rgba(6, 182, 212, 0.15));
-          border: 1px solid rgba(6, 182, 212, 0.3);
-          border-radius: var(--radius-full);
-          color: #38bdf8;
-          font-size: 0.825rem;
+          gap: 7px;
+          min-height: 40px;
+          padding: 7px 14px;
+          background: var(--peach-pale);
+          border: 1px solid var(--peach);
+          border-radius: var(--radius-sm);
+          color: var(--primary-hover);
+          font-size: 0.875rem;
           font-weight: 600;
           text-decoration: none;
-          transition: all var(--transition-fast);
-        }
-        .ai-pill:hover {
-          border-color: rgba(6, 182, 212, 0.6);
-          box-shadow: 0 0 16px rgba(6, 182, 212, 0.25);
+          transition: background-color var(--transition-fast);
         }
 
-        .icon-btn {
-          position: relative;
-          background: rgba(255, 255, 255, 0.05);
-          border: 1px solid var(--border-light);
-          color: var(--text-secondary);
-          width: 38px;
-          height: 38px;
-          border-radius: var(--radius-sm);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-        }
-        .icon-btn:hover {
+        .helper-pill:hover {
+          background: var(--peach);
           color: var(--text-primary);
-          background: rgba(255, 255, 255, 0.1);
-        }
-
-        .notification-dot {
-          position: absolute;
-          top: 8px;
-          right: 8px;
-          width: 8px;
-          height: 8px;
-          background: var(--teal);
-          border-radius: 50%;
-        }
-
-        .user-profile-widget {
-          display: flex;
-          align-items: center;
         }
 
         .user-info-box {
           display: flex;
           align-items: center;
           gap: 10px;
-          padding: 4px 10px 4px 4px;
-          background: rgba(255, 255, 255, 0.04);
+          min-height: 42px;
+          padding: 4px 12px 4px 6px;
+          background: var(--white);
           border: 1px solid var(--border-light);
-          border-radius: var(--radius-full);
+          border-radius: var(--radius-sm);
+          text-decoration: none;
+        }
+
+        .user-info-box:hover {
+          border-color: var(--peach);
         }
 
         .user-avatar {
           width: 32px;
           height: 32px;
-          border-radius: 50%;
+          border-radius: 8px;
           object-fit: cover;
-          border: 1.5px solid var(--teal);
+        }
+
+        .user-avatar-fallback {
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          background: var(--mint);
+          color: #35543A;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
         .user-details-text {
           display: flex;
           flex-direction: column;
-          line-height: 1.2;
+          line-height: 1.25;
         }
 
         .user-name {
-          font-size: 0.85rem;
+          font-size: 0.875rem;
           font-weight: 600;
           color: var(--text-primary);
         }
 
         .user-status {
-          font-size: 0.7rem;
-          color: var(--text-muted);
+          font-size: 0.74rem;
+          color: var(--text-secondary);
         }
 
         @media (max-width: 768px) {
-          .security-badge, .user-details-text {
+          .security-badge,
+          .user-details-text,
+          .helper-pill span {
             display: none;
           }
           .navbar-container {

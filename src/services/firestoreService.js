@@ -1,15 +1,15 @@
-import { 
-  doc, 
-  getDoc, 
-  setDoc, 
-  collection, 
-  addDoc, 
-  getDocs, 
-  query, 
-  where, 
-  orderBy, 
+import {
+  doc,
+  getDoc,
+  setDoc,
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  where,
+  orderBy,
   deleteDoc,
-  serverTimestamp 
+  serverTimestamp
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 
@@ -41,10 +41,14 @@ export const saveUserProfile = async (uid, profileData) => {
   if (!uid) return null;
   try {
     const userRef = doc(db, USERS_COLLECTION, uid);
-    await setDoc(userRef, {
-      ...profileData,
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
+    await setDoc(
+      userRef,
+      {
+        ...profileData,
+        updatedAt: new Date().toISOString()
+      },
+      { merge: true }
+    );
     return true;
   } catch (error) {
     console.error('Firestore saveUserProfile error:', error);
@@ -53,7 +57,17 @@ export const saveUserProfile = async (uid, profileData) => {
 };
 
 /**
- * Fetch medical records for a specific user.
+ * Pre-allocates a Firestore medical_records document ID so Backblaze B2 object keys
+ * match Firestore document IDs 1:1.
+ */
+export const allocateMedicalRecordId = () => {
+  return doc(collection(db, RECORDS_COLLECTION)).id;
+};
+
+/**
+ * Fetch confirmed medical records for a specific user.
+ * Filters out incomplete `pending_upload` / `pending_review` drafts and `deleting` tombstones
+ * so uncommitted or half-deleted records never leak into clinical views or HealthPilot context.
  */
 export const getMedicalRecords = async (userId) => {
   try {
@@ -64,8 +78,12 @@ export const getMedicalRecords = async (userId) => {
     );
     const querySnapshot = await getDocs(recordsQuery);
     const records = [];
-    querySnapshot.forEach((doc) => {
-      records.push({ id: doc.id, ...doc.data() });
+    querySnapshot.forEach((docSnap) => {
+      const data = docSnap.data();
+      if (data?.status === 'pending_upload' || data?.status === 'deleting') {
+        return;
+      }
+      records.push({ id: docSnap.id, ...data });
     });
     return { success: true, data: records };
   } catch (error) {
@@ -74,19 +92,44 @@ export const getMedicalRecords = async (userId) => {
   }
 };
 
-/**
- * Alias export to resolve import compatibility with UploadRecords.jsx
- */
 export const getUserMedicalRecords = getMedicalRecords;
 
 /**
- * Add a new medical record document to Firestore.
+ * Save or confirm a medical record document using an explicit pre-allocated ID (or auto ID).
+ */
+export const saveConfirmedMedicalRecord = async (userId, recordId, recordData) => {
+  try {
+    const targetId = recordId || allocateMedicalRecordId();
+    const docRef = doc(db, RECORDS_COLLECTION, targetId);
+    await setDoc(
+      docRef,
+      {
+        userId,
+        ...recordData,
+        status: 'confirmed',
+        confirmedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        createdAt: recordData.createdAt || serverTimestamp(),
+        date: recordData.date || new Date().toISOString().split('T')[0]
+      },
+      { merge: true }
+    );
+    return { success: true, id: targetId };
+  } catch (error) {
+    console.error('Firestore saveConfirmedMedicalRecord error:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+/**
+ * Legacy-compatible helper to add a confirmed medical record document to Firestore.
  */
 export const addMedicalRecord = async (userId, recordData) => {
   try {
     const docRef = await addDoc(collection(db, RECORDS_COLLECTION), {
       userId,
       ...recordData,
+      status: recordData.status || 'confirmed',
       createdAt: serverTimestamp(),
       date: recordData.date || new Date().toISOString().split('T')[0]
     });
@@ -98,7 +141,7 @@ export const addMedicalRecord = async (userId, recordData) => {
 };
 
 /**
- * Delete a medical record by ID.
+ * Delete a medical record document directly (prefer Worker durable deletion when storage exists).
  */
 export const deleteMedicalRecord = async (recordId) => {
   try {

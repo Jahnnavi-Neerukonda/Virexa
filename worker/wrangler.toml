@@ -1,0 +1,29 @@
+name = "virexa-spark-worker"
+main = "src/index.js"
+compatibility_date = "2025-12-01"
+workers_dev = true
+
+# Free Cloudflare Cron Trigger reconciles expired pending_upload records and deferred deletions from durable Firestore state
+[triggers]
+crons = ["0 */6 * * *"]
+
+[vars]
+FIREBASE_PROJECT_ID = "virexa-health"
+GEMINI_MODEL = "gemini-4-hydrogen"
+ENVIRONMENT = "production"
+ALLOW_LOCAL_RATE_LIMITER = "false"
+ALLOWED_ORIGINS = "http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173,https://virexa-health.web.app,https://virexa-health.firebaseapp.com"
+
+# Non-secret B2 bucket identifiers (set actual bucket/region once provisioned)
+# B2_BUCKET = "virexa-medical-records-private"
+# B2_REGION = "us-west-004"
+
+# Configure secrets via Wrangler CLI (NEVER place real secrets in wrangler.toml):
+#   npx wrangler secret put GEMINI_API_KEY
+#   npx wrangler secret put B2_KEY_ID
+#   npx wrangler secret put B2_APPLICATION_KEY
+#   npx wrangler secret put UPSTASH_REDIS_REST_URL
+#   npx wrangler secret put UPSTASH_REDIS_REST_TOKEN
+#   npx wrangler secret put FIREBASE_CLIENT_EMAIL
+#   npx wrangler secret put FIREBASE_PRIVATE_KEY
+#   npx wrangler secret put USDA_API_KEY   # Optional

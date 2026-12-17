@@ -1,6 +1,7 @@
 # Dependencies
 node_modules/
 functions/node_modules/
+worker/node_modules/
 
 # Build outputs
 dist/
@@ -16,9 +17,14 @@ dist-ssr/
 functions/.env
 functions/.env.*
 !functions/.env.example
+worker/.dev.vars
+worker/.dev.vars.*
+!worker/.dev.vars.example
 
-# Firebase local cache & emulator logs
+# Firebase & Cloudflare local caches
 .firebase/
+.wrangler/
+worker/.wrangler/
 firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*

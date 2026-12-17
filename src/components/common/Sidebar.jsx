@@ -1,58 +1,64 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  UploadCloud, 
-  Clock, 
-  Bot, 
-  User, 
-  LogIn, 
-  LogOut, 
-  Activity, 
-  Heart,
-  FileText
+import {
+  Home,
+  FileText,
+  Clock,
+  MessageCircleHeart,
+  User,
+  LogIn,
+  LogOut,
+  ShieldCheck,
+  Mic
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export default function Sidebar() {
-  const { isLoggedIn, logout } = useAuth();
+  const { isLoggedIn, isDemoMode, currentUser, logout } = useAuth();
 
   const navItems = [
-    { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-    { path: '/upload', label: 'Upload Records', icon: UploadCloud },
-    { path: '/timeline', label: 'Timeline', icon: Clock },
-    { path: '/ask-healthpilot', label: 'Ask HealthPilot', icon: Bot, badge: 'AI' },
-    { path: '/profile', label: 'Profile', icon: User },
-    { path: '/login', label: 'Login', icon: LogIn }
+    { path: '/', label: 'Home', icon: Home },
+    { path: '/upload', label: 'My Records', icon: FileText },
+    { path: '/timeline', label: 'History', icon: Clock },
+    { path: '/consultations', label: 'Visit Notes', icon: Mic },
+    { path: '/ask-healthpilot', label: 'HealthPilot', icon: MessageCircleHeart, badge: 'Helper' },
+    { path: '/profile', label: 'My Profile', icon: User }
   ];
 
+  if (!isLoggedIn) {
+    navItems.push({ path: '/login', label: 'Sign In', icon: LogIn });
+  }
+
   return (
-    <aside className="sidebar-container">
-      {/* Brand Header */}
+    <aside className="sidebar-container" aria-label="Main navigation">
+      {/* Warm Brand Header */}
       <div className="brand-box">
-        <div className="brand-logo-icon">
-          <Activity size={22} className="text-teal" />
+        <div className="brand-logo-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect width="24" height="24" rx="7" fill="#F8E9E2" />
+            <path d="M12 6.5V17.5M6.5 12H17.5" stroke="#C95D52" strokeWidth="2.4" strokeLinecap="round" />
+            <circle cx="17.5" cy="6.5" r="2.2" fill="#829B82" />
+          </svg>
         </div>
         <div className="brand-text-wrapper">
-          <span className="brand-title font-display">Virexa</span>
-          <span className="brand-subtitle">AI Health Ecosystem</span>
+          <span className="brand-title">Virexa</span>
+          <span className="brand-subtitle">Healthcare made easier to understand</span>
         </div>
       </div>
 
       {/* Navigation List */}
       <nav className="nav-menu">
-        <div className="nav-section-label">MAIN NAVIGATION</div>
+        <div className="nav-section-label">CARE MENU</div>
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
               key={item.path}
               to={item.path}
-              className={({ isActive }) => 
-                `nav-link ${isActive ? 'active' : ''}`
-              }
+              end={item.path === '/'}
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >
-              <Icon size={19} className="nav-icon" />
+              <Icon size={19} className="nav-icon" aria-hidden="true" />
               <span className="nav-label">{item.label}</span>
               {item.badge && <span className="nav-badge">{item.badge}</span>}
             </NavLink>
@@ -60,19 +66,23 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* Footer Banner & Auth Action */}
+      {/* Compact User & Privacy Footer */}
       <div className="sidebar-footer">
         <div className="ai-status-card">
           <div className="ai-card-title">
-            <Heart size={14} className="text-danger" />
-            <span>Health Vitals Sync</span>
+            <ShieldCheck size={15} className="text-emerald" aria-hidden="true" />
+            <span>{isDemoMode ? 'Demo Workspace' : currentUser ? 'Private Account' : 'Guest View'}</span>
           </div>
-          <p className="ai-card-desc">Firebase Firestore connected</p>
+          <p className="ai-card-desc">
+            {isDemoMode
+              ? 'Exploring sample data for Jahnavi'
+              : currentUser?.displayName || 'Your records stay private to your account.'}
+          </p>
         </div>
 
         {isLoggedIn && (
-          <button onClick={logout} className="logout-btn">
-            <LogOut size={16} />
+          <button type="button" onClick={logout} className="logout-btn">
+            <LogOut size={16} aria-hidden="true" />
             <span>Sign Out</span>
           </button>
         )}
@@ -80,9 +90,8 @@ export default function Sidebar() {
 
       <style>{`
         .sidebar-container {
-          width: 260px;
-          background: rgba(12, 18, 30, 0.95);
-          backdrop-filter: blur(20px);
+          width: 268px;
+          background: var(--cream);
           border-right: 1px solid var(--border-light);
           display: flex;
           flex-direction: column;
@@ -97,36 +106,37 @@ export default function Sidebar() {
           display: flex;
           align-items: center;
           gap: 12px;
-          padding: 8px 12px 24px;
+          padding: 4px 10px 20px;
           border-bottom: 1px solid var(--border-light);
-          margin-bottom: 20px;
+          margin-bottom: 18px;
         }
 
-        .brand-logo-icon {
-          width: 40px;
-          height: 40px;
-          border-radius: var(--radius-md);
-          background: linear-gradient(135deg, rgba(2, 132, 199, 0.2), rgba(13, 148, 136, 0.3));
-          border: 1px solid rgba(13, 148, 136, 0.4);
+        .brand-logo-mark {
+          width: 42px;
+          height: 42px;
+          border-radius: 12px;
+          background: var(--peach-pale);
+          border: 1px solid var(--peach);
           display: flex;
           align-items: center;
           justify-content: center;
-          box-shadow: 0 0 16px rgba(13, 148, 136, 0.2);
+          flex-shrink: 0;
         }
 
         .brand-title {
-          font-size: 1.4rem;
-          font-weight: 800;
-          letter-spacing: -0.02em;
-          background: linear-gradient(135deg, #f8fafc 0%, #38bdf8 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
+          font-size: 1.35rem;
+          font-weight: 700;
+          color: var(--text-primary);
+          display: block;
+          line-height: 1.15;
         }
 
         .brand-subtitle {
-          font-size: 0.725rem;
-          color: var(--text-muted);
+          font-size: 0.75rem;
+          color: var(--text-secondary);
           display: block;
+          line-height: 1.3;
+          margin-top: 2px;
         }
 
         .nav-menu {
@@ -137,55 +147,61 @@ export default function Sidebar() {
         }
 
         .nav-section-label {
-          font-size: 0.675rem;
+          font-size: 0.72rem;
           font-weight: 700;
-          color: var(--text-muted);
-          letter-spacing: 0.08em;
-          padding: 8px 12px 4px;
+          color: var(--text-secondary);
+          letter-spacing: 0.06em;
+          padding: 6px 12px 4px;
         }
 
         .nav-link {
           display: flex;
           align-items: center;
           gap: 12px;
-          padding: 11px 14px;
-          border-radius: var(--radius-md);
-          color: var(--text-secondary);
+          min-height: 44px;
+          padding: 10px 14px;
+          border-radius: var(--radius-sm);
+          color: var(--text-primary);
           text-decoration: none;
           font-weight: 500;
-          font-size: 0.925rem;
-          transition: all var(--transition-fast);
+          font-size: 0.96rem;
+          border: 1px solid transparent;
+          transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
         }
 
         .nav-link:hover {
-          color: var(--text-primary);
-          background: rgba(255, 255, 255, 0.05);
+          background: var(--peach-pale);
         }
 
         .nav-link.active {
-          color: #ffffff;
-          background: linear-gradient(135deg, rgba(2, 132, 199, 0.25), rgba(13, 148, 136, 0.2));
-          border: 1px solid rgba(14, 165, 233, 0.3);
+          color: var(--white);
+          background: var(--primary);
+          border-color: var(--primary-hover);
           font-weight: 600;
         }
 
         .nav-icon {
-          color: var(--text-muted);
-          transition: color var(--transition-fast);
+          color: var(--text-secondary);
+          flex-shrink: 0;
         }
 
         .nav-link.active .nav-icon {
-          color: #38bdf8;
+          color: var(--white);
         }
 
         .nav-badge {
           margin-left: auto;
-          background: linear-gradient(135deg, #0284c7, #0d9488);
-          color: #ffffff;
-          font-size: 0.65rem;
+          background: var(--mint);
+          color: #35543A;
+          font-size: 0.72rem;
           font-weight: 700;
-          padding: 2px 7px;
-          border-radius: var(--radius-full);
+          padding: 2px 8px;
+          border-radius: 6px;
+        }
+
+        .nav-link.active .nav-badge {
+          background: rgba(255, 255, 255, 0.22);
+          color: var(--white);
         }
 
         .sidebar-footer {
@@ -197,25 +213,26 @@ export default function Sidebar() {
         }
 
         .ai-status-card {
-          background: rgba(255, 255, 255, 0.03);
+          background: var(--white);
           border: 1px solid var(--border-light);
           padding: 12px;
-          border-radius: var(--radius-md);
+          border-radius: var(--radius-sm);
         }
 
         .ai-card-title {
           display: flex;
           align-items: center;
           gap: 6px;
-          font-size: 0.8rem;
-          font-weight: 600;
+          font-size: 0.85rem;
+          font-weight: 700;
           color: var(--text-primary);
         }
 
         .ai-card-desc {
-          font-size: 0.725rem;
-          color: var(--text-muted);
-          margin-top: 4px;
+          font-size: 0.78rem;
+          color: var(--text-secondary);
+          margin-top: 3px;
+          line-height: 1.4;
         }
 
         .logout-btn {
@@ -224,20 +241,21 @@ export default function Sidebar() {
           justify-content: center;
           gap: 8px;
           width: 100%;
-          padding: 9px;
-          background: rgba(239, 68, 68, 0.1);
-          border: 1px solid rgba(239, 68, 68, 0.25);
-          color: #f87171;
+          min-height: 44px;
+          padding: 10px;
+          background: var(--white);
+          border: 1px solid var(--border-light);
+          color: var(--primary-hover);
           border-radius: var(--radius-sm);
-          font-size: 0.85rem;
+          font-size: 0.9rem;
           font-weight: 600;
           cursor: pointer;
-          transition: all var(--transition-fast);
+          transition: background-color var(--transition-fast), border-color var(--transition-fast);
         }
 
         .logout-btn:hover {
-          background: rgba(239, 68, 68, 0.2);
-          color: #ef4444;
+          background: #FDECEB;
+          border-color: #E5A49D;
         }
 
         @media (max-width: 768px) {
@@ -245,23 +263,28 @@ export default function Sidebar() {
             width: 100%;
             height: auto;
             position: relative;
-            padding: 12px 16px;
+            padding: 12px 14px;
+            border-right: none;
+            border-bottom: 1px solid var(--border-light);
           }
           .brand-box {
-            margin-bottom: 12px;
-            padding-bottom: 12px;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+          }
+          .nav-section-label,
+          .sidebar-footer {
+            display: none;
           }
           .nav-menu {
             flex-direction: row;
             overflow-x: auto;
-            padding-bottom: 8px;
+            gap: 8px;
+            padding-bottom: 4px;
           }
           .nav-link {
-            padding: 8px 12px;
+            padding: 8px 14px;
             white-space: nowrap;
-          }
-          .sidebar-footer {
-            display: none;
+            font-size: 0.9rem;
           }
         }
       `}</style>

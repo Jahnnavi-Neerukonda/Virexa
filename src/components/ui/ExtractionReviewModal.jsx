@@ -455,8 +455,8 @@ export default function ExtractionReviewModal({
         .modal-backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(4, 7, 13, 0.85);
-          backdrop-filter: blur(8px);
+          background: rgba(69, 61, 56, 0.45);
+          backdrop-filter: blur(4px);
           z-index: 100;
           display: flex;
           align-items: center;
@@ -473,6 +473,7 @@ export default function ExtractionReviewModal({
           padding: 24px;
           gap: 14px;
           overflow: hidden;
+          background: var(--white);
         }
 
         .modal-header {
@@ -490,28 +491,30 @@ export default function ExtractionReviewModal({
         .ai-icon-circle {
           width: 42px;
           height: 42px;
-          border-radius: var(--radius-sm);
-          background: rgba(2, 132, 199, 0.2);
-          border: 1px solid rgba(6, 182, 212, 0.4);
+          border-radius: 10px;
+          background: var(--peach-pale);
+          border: 1px solid var(--peach);
           display: flex;
           align-items: center;
           justify-content: center;
         }
 
         .modal-subtitle {
-          font-size: 0.775rem;
-          color: var(--text-muted);
+          font-size: 0.85rem;
+          color: var(--text-secondary);
         }
 
         .close-btn {
-          background: transparent;
-          border: none;
-          color: var(--text-muted);
-          cursor: pointer;
-          padding: 4px;
-        }
-        .close-btn:hover {
+          background: var(--cream);
+          border: 1px solid var(--border-light);
+          border-radius: 8px;
           color: var(--text-primary);
+          cursor: pointer;
+          min-width: 38px;
+          min-height: 38px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
         .uncommitted-notice {
@@ -519,20 +522,20 @@ export default function ExtractionReviewModal({
           align-items: center;
           gap: 10px;
           padding: 10px 14px;
-          background: rgba(245, 158, 11, 0.12);
-          border: 1px solid rgba(245, 158, 11, 0.3);
+          background: #FBF1D9;
+          border: 1px solid #E2C582;
           border-radius: var(--radius-sm);
-          color: #fbbf24;
-          font-size: 0.825rem;
+          color: #634609;
+          font-size: 0.88rem;
         }
 
         .uncertainty-alert-box {
           padding: 10px 14px;
-          background: rgba(239, 68, 68, 0.12);
-          border: 1px solid rgba(239, 68, 68, 0.35);
+          background: #FDECEB;
+          border: 1px solid #E5A49D;
           border-radius: var(--radius-sm);
-          color: #fca5a5;
-          font-size: 0.8rem;
+          color: #8E2820;
+          font-size: 0.86rem;
         }
         .uncertainty-alert-box ul {
           margin: 6px 0 0 18px;
@@ -563,48 +566,49 @@ export default function ExtractionReviewModal({
           gap: 5px;
         }
         .form-group label {
-          font-size: 0.75rem;
-          color: var(--text-muted);
+          font-size: 0.84rem;
+          color: var(--text-secondary);
           font-weight: 600;
         }
 
         .input-field {
-          background: rgba(0, 0, 0, 0.3);
+          background: var(--cream);
           border: 1px solid var(--border-light);
-          border-radius: var(--radius-sm);
-          padding: 8px 10px;
+          border-radius: 8px;
+          padding: 9px 12px;
           color: var(--text-primary);
-          font-size: 0.825rem;
-          outline: none;
+          font-size: 0.92rem;
           width: 100%;
+          min-height: 40px;
         }
         .input-field:focus {
-          border-color: #38bdf8;
+          border-color: var(--primary);
         }
 
         .vitals-table-section {
           display: flex;
           flex-direction: column;
           gap: 10px;
-          background: rgba(0, 0, 0, 0.2);
+          background: var(--cream);
           border: 1px solid var(--border-light);
           padding: 14px;
-          border-radius: var(--radius-md);
+          border-radius: var(--radius-sm);
         }
 
         .table-header-title {
           display: flex;
           align-items: center;
           gap: 8px;
-          font-size: 0.875rem;
+          font-size: 0.92rem;
           font-weight: 700;
           color: var(--text-primary);
         }
 
         .rx-safety-note {
-          font-size: 0.775rem;
-          color: #fbbf24;
-          background: rgba(245, 158, 11, 0.08);
+          font-size: 0.84rem;
+          color: #634609;
+          background: #FBF1D9;
+          border: 1px solid #E2C582;
           padding: 8px 10px;
           border-radius: 6px;
         }
@@ -618,8 +622,8 @@ export default function ExtractionReviewModal({
         .med-review-card {
           padding: 12px;
           border: 1px solid var(--border-light);
-          border-radius: var(--radius-sm);
-          background: rgba(255, 255, 255, 0.02);
+          border-radius: 8px;
+          background: var(--white);
           display: flex;
           flex-direction: column;
           gap: 10px;
@@ -633,10 +637,10 @@ export default function ExtractionReviewModal({
 
         .general-purpose-box {
           padding: 8px 10px;
-          background: rgba(2, 132, 199, 0.1);
-          border: 1px solid rgba(56, 189, 248, 0.25);
+          background: var(--peach-pale);
+          border: 1px solid var(--peach);
           border-radius: 6px;
-          font-size: 0.8rem;
+          font-size: 0.85rem;
           display: flex;
           flex-direction: column;
           gap: 4px;
@@ -646,8 +650,8 @@ export default function ExtractionReviewModal({
           display: flex;
           align-items: center;
           gap: 6px;
-          font-size: 0.775rem;
-          color: #fbbf24;
+          font-size: 0.84rem;
+          color: #634609;
         }
 
         .terms-list {
@@ -658,9 +662,10 @@ export default function ExtractionReviewModal({
 
         .term-item-row {
           padding: 8px 10px;
-          background: rgba(255, 255, 255, 0.02);
+          background: var(--white);
+          border: 1px solid var(--border-light);
           border-radius: 6px;
-          font-size: 0.8rem;
+          font-size: 0.86rem;
         }
         .term-item-row p {
           margin-top: 3px;
@@ -668,8 +673,8 @@ export default function ExtractionReviewModal({
         }
         .term-sec-tag {
           margin-left: 8px;
-          font-size: 0.7rem;
-          color: #38bdf8;
+          font-size: 0.78rem;
+          color: var(--primary-hover);
         }
 
         .table-wrapper {
@@ -679,43 +684,39 @@ export default function ExtractionReviewModal({
         .vitals-table {
           width: 100%;
           border-collapse: collapse;
-          font-size: 0.825rem;
+          font-size: 0.86rem;
         }
 
         .vitals-table th {
           text-align: left;
           padding: 8px 10px;
-          color: var(--text-muted);
+          color: var(--text-secondary);
           border-bottom: 1px solid var(--border-light);
         }
 
         .vitals-table td {
           padding: 6px 8px;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+          border-bottom: 1px solid var(--border-light);
         }
 
         .table-input {
           width: 100%;
-          background: transparent;
-          border: 1px solid transparent;
+          background: var(--white);
+          border: 1px solid var(--border-light);
           color: var(--text-primary);
-          padding: 4px 6px;
+          padding: 5px 7px;
           border-radius: 4px;
-          font-size: 0.825rem;
-        }
-        .table-input:focus {
-          border-color: #38bdf8;
-          background: rgba(255, 255, 255, 0.05);
+          font-size: 0.85rem;
         }
 
         .bold-val {
           font-weight: 700;
-          color: #38bdf8;
+          color: var(--primary-hover);
         }
 
         .muted-val {
-          color: var(--text-muted);
-          font-size: 0.8rem;
+          color: var(--text-secondary);
+          font-size: 0.85rem;
         }
 
         .modal-footer {

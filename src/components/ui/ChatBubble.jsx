@@ -1,10 +1,24 @@
-import React from 'react';
-import { Bot, User } from 'lucide-react';
+import React, { useState } from 'react';
+import { Bot, User, Volume2, Square } from 'lucide-react';
 import WhyThisAnswerBox from './WhyThisAnswerBox';
 import FoodGuidanceCard from './FoodGuidanceCard';
+import MedicationReviewCard from './MedicationReviewCard';
+import { isSpeechSynthesisSupported, speakText, stopSpeaking } from '../../utils/speech';
 
 export default function ChatBubble({ message }) {
   const isAI = message.sender === 'ai';
+  const [speaking, setSpeaking] = useState(false);
+  const canSpeak = isSpeechSynthesisSupported();
+
+  const toggleSpeak = () => {
+    if (speaking) {
+      stopSpeaking();
+      setSpeaking(false);
+      return;
+    }
+    setSpeaking(true);
+    speakText(message.text, { onEnd: () => setSpeaking(false) });
+  };
 
   return (
     <div className={`chat-bubble-row ${isAI ? 'ai-row' : 'user-row'}`}>
@@ -15,12 +29,27 @@ export default function ChatBubble({ message }) {
       <div className="bubble-content-wrapper">
         {isAI && message.foodGuidance ? (
           <FoodGuidanceCard guidance={message.foodGuidance} />
+        ) : isAI && message.medicationReview ? (
+          <MedicationReviewCard review={message.medicationReview} />
         ) : (
           <>
             <div className={`bubble-card ${isAI ? 'ai-bubble' : 'user-bubble'}`}>
               <div className="bubble-meta">
                 <span className="sender-name">{isAI ? 'Virexa HealthPilot' : 'You'}</span>
-                <span className="timestamp">{message.timestamp}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {isAI && canSpeak && (
+                    <button
+                      type="button"
+                      onClick={toggleSpeak}
+                      className="listen-btn"
+                      aria-label={speaking ? 'Stop reading answer aloud' : 'Listen to answer'}
+                    >
+                      {speaking ? <Square size={11} /> : <Volume2 size={12} />}
+                      <span>{speaking ? 'Stop' : 'Listen'}</span>
+                    </button>
+                  )}
+                  <span className="timestamp">{message.timestamp}</span>
+                </div>
               </div>
 
               <div className="markdown-body">
@@ -55,9 +84,9 @@ export default function ChatBubble({ message }) {
         }
 
         .avatar-box {
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
+          width: 38px;
+          height: 38px;
+          border-radius: 10px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -65,47 +94,54 @@ export default function ChatBubble({ message }) {
         }
 
         .ai-avatar {
-          background: rgba(2, 132, 199, 0.2);
-          border: 1px solid rgba(6, 182, 212, 0.4);
+          background: var(--mint);
+          border: 1px solid #B7D3C2;
+          color: #35543A;
         }
 
         .user-avatar {
-          background: rgba(255, 255, 255, 0.15);
+          background: var(--peach-pale);
+          border: 1px solid var(--peach);
+          color: var(--primary-hover);
         }
 
         .bubble-content-wrapper {
-          max-width: 80%;
+          max-width: 82%;
           display: flex;
           flex-direction: column;
         }
 
         .bubble-card {
-          padding: 14px 16px;
+          padding: 16px 18px;
           border-radius: var(--radius-md);
-          font-size: 0.875rem;
-          line-height: 1.5;
+          font-size: 0.96rem;
+          line-height: 1.6;
         }
 
         .ai-bubble {
-          background: rgba(13, 23, 38, 0.95);
+          background: var(--white);
           border: 1px solid var(--border-light);
           color: var(--text-primary);
-          border-top-left-radius: 2px;
+          box-shadow: var(--shadow-sm);
         }
 
         .user-bubble {
-          background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+          background: var(--primary);
           color: #ffffff;
-          border-top-right-radius: 2px;
+        }
+
+        .user-bubble .markdown-body p {
+          color: #ffffff;
         }
 
         .bubble-meta {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          margin-bottom: 6px;
-          font-size: 0.725rem;
-          opacity: 0.8;
+          gap: 10px;
+          margin-bottom: 8px;
+          font-size: 0.8rem;
+          opacity: 0.9;
         }
 
         .sender-name {

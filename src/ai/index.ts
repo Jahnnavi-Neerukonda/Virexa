@@ -27,5 +27,12 @@ export {
 } from './foodGuidanceAgent';
 export { compareMedicalReports } from './reportComparator';
 export type { ReportComparisonResult } from './reportComparator';
+export {
+  executeMedicationReconciliation,
+  reconcileMedicationsDeterministic,
+  resolveActiveIngredient,
+  collectMedicationSnapshots
+} from './medicationReconciler';
+export { extractConsultationForReview } from './consultationAgent';
 export { executeUploadWorkflowStage1, executeUploadWorkflowStage2, executeAskVirexaWorkflow } from './workflows';
 export type { AskVirexaWorkflowResult } from './workflows';

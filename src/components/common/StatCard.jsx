@@ -9,10 +9,9 @@ const ICON_MAP = {
 };
 
 /**
- * StatCard Component with robust null/undefined guards.
- * Accepts either a single `vital` object prop OR individual metric props (title, value, unit, etc.).
+ * Warm, legible StatCard preserving all props (`vital`, `title`, `value`, `unit`, `trend`, etc.).
  */
-export default function StatCard({ 
+export default function StatCard({
   vital = null,
   title,
   name,
@@ -25,20 +24,17 @@ export default function StatCard({
   color,
   change
 }) {
-  // Safe extraction of properties from vital object or direct props
   const statName = vital?.name || vital?.title || name || title || 'Metric';
   const statValue = vital?.value ?? value ?? '--';
   const statUnit = vital?.unit ?? unit ?? '';
-  const statTrend = vital?.trend ?? trend ?? 'stable';
+  const statTrend = vital?.trend ?? trend ?? 'Not recorded';
   const statStatus = vital?.status ?? status ?? 'normal';
-  const statBg = vital?.bg || bg || 'rgba(2, 132, 199, 0.15)';
-  const statColor = vital?.color || color || '#38bdf8';
+  const statBg = vital?.bg || bg || '#F8E9E2';
+  const statColor = vital?.color || color || '#A94E43';
   const statChange = vital?.change || change || '';
 
-  // Determine Icon component with safe fallbacks
   let IconComponent = Activity;
   const rawIcon = vital?.icon || icon;
-
   if (rawIcon) {
     if (typeof rawIcon === 'function' || typeof rawIcon === 'object') {
       IconComponent = rawIcon;
@@ -47,26 +43,24 @@ export default function StatCard({
     }
   }
 
-  // Helper to render trend icon safely
   const renderTrendIcon = (t) => {
     const lowerTrend = String(t || '').toLowerCase();
     if (lowerTrend === 'up' || lowerTrend.includes('top') || lowerTrend.includes('normal') || lowerTrend.includes('optimal')) {
-      return <TrendingUp size={14} className="text-teal" />;
+      return <TrendingUp size={14} className="text-emerald" aria-hidden="true" />;
     }
     if (lowerTrend === 'down') {
-      return <TrendingDown size={14} className="text-cyan" />;
+      return <TrendingDown size={14} className="text-cyan" aria-hidden="true" />;
     }
-    return <Minus size={14} className="text-muted" />;
+    return <Minus size={14} className="text-muted" aria-hidden="true" />;
   };
 
-  // Safe fallback placeholder if no valid data is provided at all
   if (!vital && !title && !name && value === undefined) {
     return (
       <div className="stat-card virexa-card placeholder-stat-card">
         <div className="stat-header">
           <span className="stat-name">Metric Unavailable</span>
-          <div className="stat-icon-wrapper" style={{ background: 'rgba(255, 255, 255, 0.05)' }}>
-            <Activity size={18} className="text-muted" />
+          <div className="stat-icon-wrapper" style={{ background: '#F3EEE8' }}>
+            <Activity size={18} className="text-muted" aria-hidden="true" />
           </div>
         </div>
         <div className="stat-body">
@@ -80,11 +74,8 @@ export default function StatCard({
     <div className="stat-card virexa-card">
       <div className="stat-header">
         <span className="stat-name">{statName}</span>
-        <div 
-          className="stat-icon-wrapper"
-          style={{ background: statBg, color: statColor }}
-        >
-          <IconComponent size={18} />
+        <div className="stat-icon-wrapper" style={{ background: statBg, color: statColor }}>
+          <IconComponent size={18} aria-hidden="true" />
         </div>
       </div>
 
@@ -94,7 +85,7 @@ export default function StatCard({
       </div>
 
       <div className="stat-footer">
-        <div className="stat-status-badge" style={{ color: statColor, borderColor: statBg }}>
+        <div className="stat-status-badge">
           {renderTrendIcon(statTrend)}
           <span>{typeof statTrend === 'string' ? statTrend : statStatus}</span>
         </div>
@@ -105,53 +96,44 @@ export default function StatCard({
         .stat-card {
           display: flex;
           flex-direction: column;
-          gap: 12px;
+          gap: 10px;
+          padding: 18px 20px;
         }
-
         .placeholder-stat-card {
-          opacity: 0.6;
+          opacity: 0.7;
         }
-
         .stat-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
         }
-
         .stat-name {
-          font-size: 0.85rem;
+          font-size: 0.9rem;
           font-weight: 600;
           color: var(--text-secondary);
         }
-
         .stat-icon-wrapper {
           width: 36px;
           height: 36px;
-          border-radius: var(--radius-sm);
+          border-radius: 10px;
           display: flex;
           align-items: center;
           justify-content: center;
         }
-
         .stat-body {
           display: flex;
           align-items: baseline;
           gap: 6px;
         }
-
         .stat-value {
-          font-size: 1.8rem;
-          font-weight: 800;
+          font-size: 1.65rem;
+          font-weight: 700;
           color: var(--text-primary);
-          letter-spacing: -0.03em;
         }
-
         .stat-unit {
-          font-size: 0.85rem;
-          color: var(--text-muted);
-          font-weight: 500;
+          font-size: 0.875rem;
+          color: var(--text-secondary);
         }
-
         .stat-footer {
           display: flex;
           align-items: center;
@@ -159,18 +141,17 @@ export default function StatCard({
           padding-top: 8px;
           border-top: 1px solid var(--border-light);
         }
-
         .stat-status-badge {
           display: flex;
           align-items: center;
-          gap: 4px;
-          font-size: 0.75rem;
+          gap: 5px;
+          font-size: 0.8rem;
           font-weight: 600;
+          color: var(--text-secondary);
         }
-
         .stat-change {
-          font-size: 0.725rem;
-          color: var(--text-muted);
+          font-size: 0.78rem;
+          color: var(--text-secondary);
         }
       `}</style>
     </div>

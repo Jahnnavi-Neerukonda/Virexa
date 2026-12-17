@@ -1,0 +1,23 @@
+# Local Wrangler development secrets ONLY (never commit worker/.dev.vars)
+ENVIRONMENT=development
+ALLOW_LOCAL_RATE_LIMITER=true
+
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-4-hydrogen
+
+# Private Backblaze B2 S3-compatible bucket config
+B2_BUCKET=your_private_b2_bucket_name
+B2_REGION=us-west-004
+B2_KEY_ID=your_scoped_b2_key_id
+B2_APPLICATION_KEY=your_scoped_b2_application_key
+
+# Distributed Rate Limiter (Upstash Redis Free REST API — required in production; fails closed if missing)
+UPSTASH_REDIS_REST_URL=https://your-upstash-endpoint.upstash.io
+UPSTASH_REDIS_REST_TOKEN=your_upstash_rest_token
+
+# Firebase Service Account for Cron Reconciliation & Firestore REST API
+FIREBASE_CLIENT_EMAIL=firebase-adminsdk-xxxx@virexa-health.iam.gserviceaccount.com
+FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
+
+# Optional USDA FoodData Central key
+# USDA_API_KEY=your_usda_fdc_api_key_here

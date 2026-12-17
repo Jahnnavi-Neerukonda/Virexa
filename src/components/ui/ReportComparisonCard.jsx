@@ -1,131 +1,122 @@
 import React from 'react';
-import { 
-  GitCompare, 
-  PlusCircle, 
-  MinusCircle, 
-  TrendingUp, 
-  FileCheck, 
+import {
+  GitCompare,
+  PlusCircle,
+  MinusCircle,
+  TrendingUp,
+  FileCheck,
   AlertCircle,
-  Sparkles,
   X
 } from 'lucide-react';
 
-export default function ReportComparisonCard({ 
-  comparison, 
-  recordA, 
-  recordB, 
-  onClose 
+export default function ReportComparisonCard({
+  comparison,
+  recordA,
+  recordB,
+  onClose
 }) {
   if (!comparison) return null;
 
   return (
-    <div className="comparison-timeline-card virexa-card virexa-card-glow">
+    <div className="comparison-timeline-card virexa-card">
       <div className="card-top-header">
         <div className="header-left">
           <div className="icon-badge-box">
-            <GitCompare size={20} className="text-cyan animate-pulse" />
+            <GitCompare size={20} className="text-cyan" aria-hidden="true" />
           </div>
           <div>
-            <h3>Medical Report Comparison Matrix</h3>
+            <h3>Report Comparison Summary</h3>
             <span className="card-subtitle">
-              Comparing <strong>{recordA?.title || 'Record A'}</strong> vs <strong>{recordB?.title || 'Record B'}</strong>
+              Comparing <strong>{recordA?.title || 'Earlier Report'}</strong> with <strong>{recordB?.title || 'Later Report'}</strong>
             </span>
           </div>
         </div>
 
         {onClose && (
-          <button onClick={onClose} className="close-btn" title="Close Comparison">
+          <button type="button" onClick={onClose} className="close-btn" aria-label="Close comparison">
             <X size={18} />
           </button>
         )}
       </div>
 
-      {/* Safety Notice Banner */}
       <div className="safety-disclaimer-bar">
-        <AlertCircle size={14} className="text-amber" />
-        <span>Objective summary of record differences. No clinical diagnoses or medical conclusions provided.</span>
+        <AlertCircle size={15} className="text-amber" aria-hidden="true" />
+        <span>This shows objective differences between your two documents. Always review changes with your doctor.</span>
       </div>
 
-      {/* Objective Summary Text */}
       <div className="summary-box">
-        <Sparkles size={16} className="text-cyan mt-1" />
         <p>{comparison.summary}</p>
       </div>
 
-      {/* 4 Category Matrix Grid */}
       <div className="matrix-grid">
-        {/* 1. New Findings */}
         <div className="matrix-column">
           <div className="col-header">
-            <FileCheck size={16} className="text-cyan" />
-            <h4>New Findings & Diagnosis</h4>
+            <FileCheck size={16} className="text-cyan" aria-hidden="true" />
+            <h4>New Notes or Findings</h4>
           </div>
           <div className="items-list">
             {comparison.newFindings && comparison.newFindings.length > 0 ? (
               comparison.newFindings.map((item, idx) => (
-                <div key={idx} className="matrix-item item-blue">
+                <div key={idx} className="matrix-item item-peach">
                   <span>{item}</span>
                 </div>
               ))
             ) : (
-              <span className="no-diff">No new clinical findings detected.</span>
+              <span className="no-diff">No new findings listed.</span>
             )}
           </div>
         </div>
 
-        {/* 2. Added Medications */}
         <div className="matrix-column">
           <div className="col-header">
-            <PlusCircle size={16} className="text-emerald" />
-            <h4>Added Medications</h4>
+            <PlusCircle size={16} className="text-emerald" aria-hidden="true" />
+            <h4>Added Medicines</h4>
           </div>
           <div className="items-list">
             {comparison.addedMedications && comparison.addedMedications.length > 0 ? (
               comparison.addedMedications.map((item, idx) => (
-                <div key={idx} className="matrix-item item-green">
+                <div key={idx} className="matrix-item item-mint">
                   <span>{item}</span>
                 </div>
               ))
             ) : (
-              <span className="no-diff">No new medications added.</span>
+              <span className="no-diff">No new medicines added.</span>
             )}
           </div>
         </div>
 
-        {/* 3. Removed Medications */}
         <div className="matrix-column">
           <div className="col-header">
-            <MinusCircle size={16} className="text-amber" />
-            <h4>Discontinued Medications</h4>
+            <MinusCircle size={16} className="text-amber" aria-hidden="true" />
+            <h4>Medicines Not Listed in Newer Report</h4>
           </div>
           <div className="items-list">
             {comparison.removedMedications && comparison.removedMedications.length > 0 ? (
               comparison.removedMedications.map((item, idx) => (
-                <div key={idx} className="matrix-item item-amber">
+                <div key={idx} className="matrix-item item-yellow">
                   <span>{item}</span>
                 </div>
               ))
             ) : (
-              <span className="no-diff">No medications discontinued.</span>
+              <span className="no-diff">None removed.</span>
             )}
           </div>
         </div>
 
-        {/* 4. Trends & Shifts */}
         <div className="matrix-column">
           <div className="col-header">
-            <TrendingUp size={16} className="text-teal" />
-            <h4>Vitals & Lab Trends</h4>
+            <TrendingUp size={16} className="text-emerald" aria-hidden="true" />
+            <h4>Lab &amp; Vital Changes</h4>
           </div>
           <div className="items-list">
             {comparison.trends && comparison.trends.length > 0 ? (
               comparison.trends.map((item, idx) => (
-                <div key={idx} className="matrix-item item-teal">
+                <div key={idx} className="matrix-item item-mint">
                   <span>{item}</span>
                 </div>
               ))
             ) : (
-              <span className="no-diff">Lab values stable across both reports.</span>
+              <span className="no-diff">No lab value shifts listed.</span>
             )}
           </div>
         </div>
@@ -136,10 +127,10 @@ export default function ReportComparisonCard({
           display: flex;
           flex-direction: column;
           gap: 16px;
-          padding: 20px;
-          margin-bottom: 20px;
-          border: 1px solid rgba(6, 182, 212, 0.4);
-          background: rgba(13, 23, 38, 0.95);
+          padding: 22px;
+          margin-bottom: 18px;
+          border: 1px solid var(--border-light);
+          background: var(--white);
         }
 
         .card-top-header {
@@ -157,52 +148,52 @@ export default function ReportComparisonCard({
         .icon-badge-box {
           width: 44px;
           height: 44px;
-          border-radius: var(--radius-sm);
-          background: rgba(2, 132, 199, 0.2);
-          border: 1px solid rgba(6, 182, 212, 0.4);
+          border-radius: 10px;
+          background: var(--peach-pale);
+          border: 1px solid var(--peach);
           display: flex;
           align-items: center;
           justify-content: center;
         }
 
         .card-subtitle {
-          font-size: 0.775rem;
-          color: var(--text-muted);
+          font-size: 0.85rem;
+          color: var(--text-secondary);
         }
 
         .close-btn {
-          background: transparent;
-          border: none;
-          color: var(--text-muted);
-          cursor: pointer;
-        }
-        .close-btn:hover {
+          background: var(--cream);
+          border: 1px solid var(--border-light);
+          border-radius: 8px;
           color: var(--text-primary);
+          cursor: pointer;
+          min-width: 38px;
+          min-height: 38px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
         .safety-disclaimer-bar {
           display: flex;
           align-items: center;
           gap: 8px;
-          padding: 8px 12px;
-          background: rgba(245, 158, 11, 0.1);
-          border: 1px solid rgba(245, 158, 11, 0.25);
-          border-radius: 4px;
-          color: #fbbf24;
-          font-size: 0.775rem;
+          padding: 10px 12px;
+          background: #FBF1D9;
+          border: 1px solid var(--warm-yellow);
+          border-radius: var(--radius-sm);
+          color: #634609;
+          font-size: 0.85rem;
         }
 
         .summary-box {
-          display: flex;
-          align-items: flex-start;
-          gap: 10px;
-          padding: 12px;
-          background: rgba(2, 132, 199, 0.1);
-          border: 1px solid rgba(6, 182, 212, 0.2);
+          padding: 12px 14px;
+          background: var(--cream);
+          border: 1px solid var(--border-light);
           border-radius: var(--radius-sm);
-          font-size: 0.85rem;
+          font-size: 0.94rem;
           color: var(--text-primary);
-          line-height: 1.5;
+          line-height: 1.55;
         }
 
         .matrix-grid {
@@ -215,9 +206,9 @@ export default function ReportComparisonCard({
           display: flex;
           flex-direction: column;
           gap: 10px;
-          background: rgba(0, 0, 0, 0.25);
+          background: var(--cream);
           border: 1px solid var(--border-light);
-          padding: 12px;
+          padding: 14px;
           border-radius: var(--radius-sm);
         }
 
@@ -228,8 +219,7 @@ export default function ReportComparisonCard({
         }
 
         .col-header h4 {
-          font-size: 0.85rem;
-          font-weight: 700;
+          font-size: 0.92rem;
           color: var(--text-primary);
         }
 
@@ -240,36 +230,20 @@ export default function ReportComparisonCard({
         }
 
         .matrix-item {
-          padding: 6px 10px;
-          border-radius: 4px;
-          font-size: 0.775rem;
+          padding: 7px 10px;
+          border-radius: 6px;
+          font-size: 0.85rem;
           line-height: 1.4;
+          color: var(--text-primary);
         }
 
-        .item-blue {
-          background: rgba(2, 132, 199, 0.15);
-          color: #38bdf8;
-        }
-
-        .item-green {
-          background: rgba(16, 185, 129, 0.15);
-          color: #34d399;
-        }
-
-        .item-amber {
-          background: rgba(245, 158, 11, 0.15);
-          color: #fbbf24;
-        }
-
-        .item-teal {
-          background: rgba(13, 148, 136, 0.15);
-          color: #2dd4bf;
-        }
+        .item-peach { background: var(--peach-pale); }
+        .item-mint { background: var(--mint); }
+        .item-yellow { background: var(--warm-yellow); }
 
         .no-diff {
-          font-size: 0.75rem;
-          color: var(--text-muted);
-          font-style: italic;
+          font-size: 0.84rem;
+          color: var(--text-secondary);
         }
 
         @media (max-width: 768px) {

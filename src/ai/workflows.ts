@@ -5,18 +5,20 @@ import { buildPatientContext } from './contextBuilder';
 import { executeReasoning, isIndividualizedClinicalDecisionRequest } from './reasoning';
 import { compareMedicalReports, ReportComparisonResult } from './reportComparator';
 import { executeFoodGuidance } from './foodGuidanceAgent';
+import { executeMedicationReconciliation } from './medicationReconciler';
 import {
   ExtractedMedicalData,
   FoodGuidanceResult,
   GroundedReportRecord,
+  MedicationReconciliationResult,
   WorkflowPlanResult,
   PatientContext,
   ReasoningResponse,
   ReminderProposal
 } from './types';
 
-import { uploadMedicalFile } from '../services/storageService';
-import { addMedicalRecord } from '../services/firestoreService';
+import { deleteFileFromStorage, uploadMedicalFile } from '../services/storageService';
+import { allocateMedicalRecordId, saveConfirmedMedicalRecord } from '../services/firestoreService';
 import { timelineService } from '../services/db/timelineService';
 import { permanentMemoryService } from '../services/db/permanentMemoryService';
 import { activeTreatmentService } from '../services/db/activeTreatmentService';
@@ -79,18 +81,28 @@ export async function executeUploadWorkflowStage1(
     );
   }
 
-  const storageMeta = await uploadMedicalFile(file, userId, onProgress);
-  const extractedData = await processMedicalIntake(
-    file,
-    file.type,
-    (file as File).name,
-    storageMeta?.storagePath || ''
-  );
+  const preAllocatedRecordId = allocateMedicalRecordId();
+  const storageMeta = await uploadMedicalFile(file, userId, onProgress, preAllocatedRecordId);
 
-  return {
-    storageMeta,
-    extractedData
-  };
+  try {
+    const extractedData = await processMedicalIntake(
+      file,
+      file.type,
+      (file as File).name,
+      storageMeta?.storagePath || ''
+    );
+
+    return {
+      storageMeta,
+      extractedData
+    };
+  } catch (intakeErr) {
+    // Clean up unconfirmed storage blob & pending_upload record when Stage 1 extraction fails
+    if (storageMeta?.storagePath || storageMeta?.recordId) {
+      await deleteFileFromStorage(storageMeta.storagePath || '', storageMeta.recordId || '').catch(() => {});
+    }
+    throw intakeErr;
+  }
 }
 
 export async function executeUploadWorkflowStage2(
@@ -110,13 +122,15 @@ export async function executeUploadWorkflowStage2(
   const memoryResult = await classifyMemory(confirmedData);
   let savedRecordId: string | undefined;
 
-  const recordRes = await addMedicalRecord(userId, {
+  const targetRecordId = confirmedData.storageMeta?.recordId || allocateMedicalRecordId();
+  const recordRes = await saveConfirmedMedicalRecord(userId, targetRecordId, {
     title: confirmedData.documentTitle,
     category: confirmedData.category,
     date: confirmedData.documentDate,
     doctor: confirmedData.physicianName || '',
     facility: confirmedData.facilityName || '',
-    downloadUrl: confirmedData.storageMeta?.downloadURL || '#',
+    downloadUrl: confirmedData.storageMeta?.downloadURL || '',
+    storageProvider: confirmedData.storageMeta?.storageProvider || '',
     storagePath: confirmedData.storageMeta?.storagePath || '',
     fileName: confirmedData.fileName || confirmedData.storageMeta?.fileName || '',
     fileSize: confirmedData.fileSize || '',
@@ -280,6 +294,7 @@ export interface AskVirexaWorkflowResult {
   context: PatientContext;
   reasoning: ReasoningResponse;
   foodGuidance?: FoodGuidanceResult | null;
+  medicationReview?: MedicationReconciliationResult | null;
   comparisonResult?: ReportComparisonResult | null;
   comparedRecords?: { recordA: GroundedReportRecord; recordB: GroundedReportRecord } | null;
   reminderProposal?: ReminderProposal | null;
@@ -432,6 +447,25 @@ export async function executeAskVirexaWorkflow(
           disclaimer: 'Profile changes are managed directly on the Profile page.'
         }
       };
+
+    case 'ReconcileMedications': {
+      const medicationReview = await executeMedicationReconciliation(context);
+      return {
+        plan,
+        context,
+        medicationReview,
+        reasoning: {
+          answer: medicationReview.shortSummary,
+          prioritizedHistoryUsed: medicationReview.medicationsInspected.length > 0,
+          generalKnowledgeUsed: medicationReview.issues.some(i => i.kind === 'potential_interaction'),
+          citations: context.reports
+            .filter(r => r.category === 'Prescription' || (r.extractedMedications && r.extractedMedications.length > 0))
+            .slice(0, 5)
+            .map(r => ({ documentTitle: r.title, documentDate: r.date })),
+          disclaimer: medicationReview.disclaimer
+        }
+      };
+    }
 
     case 'FoodGuidance': {
       const foodGuidance = await executeFoodGuidance(userQuestion, context, {
